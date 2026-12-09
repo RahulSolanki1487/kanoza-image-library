@@ -11,13 +11,16 @@ Companion to [architecture.md](architecture.md). Scope: the web component, its p
 
 ## Phase 1 — Core + URL array (1 week)
 - Types, `ImageProvider` contract, `ImageLibraryError`, `StaticImageProvider` (strings and objects, URL allowlist, filter, in-memory paging and search).
-- `<kanoza-image-library>` element: grid, pager (Prev/Next and numbered), states (loading, empty, error), density, theme tokens, `theme` attribute.
+- `<kanoza-image-library>` element built with **Bootstrap 5.3 markup and utilities** in light DOM: grid, pager (Prev/Next and numbered), states (loading, empty, error), density, `theme` attribute.
+- **SCSS theme package** (`packages/core/scss`): `_variables.scss` (`!default`, derived from Bootstrap variables), `_maps.scss`, `_mixins.scss`, `_image-library.scss`, `_index.scss` entry; `--kz-*` CSS custom properties with `--bs-*` fallbacks; compiled `dist/image-library.css`; `kz-` BEM class names documented as public API.
+- Build step compiles SCSS (Dart Sass) in CI; a **theming test** compiles the partials with overridden variables and with a rebranded Bootstrap (`$primary`) and asserts the output; a Playwright check confirms runtime `--kz-*` overrides and `data-bs-theme="dark"`.
 - Lazy loading, `srcset`, placeholder, no layout shift.
 - React demo with an `items` array.
 - **Exit:** a page of URLs renders as a responsive, themable, paged grid; core under 10 KB gzip so far.
 
 ## Phase 2 — Viewer (1 week)
 - Lightbox: open/close, next/previous across pages, zoom/pan/rotate, pinch and swipe, keyboard, neighbour preload, download, info panel.
+- Viewer styled with the same SCSS tokens (`--kz-overlay-bg`, controls) and Bootstrap buttons/icons.
 - Focus trap, ARIA, reduced motion; viewer maths unit-tested; lazy-loaded chunk.
 - **Exit:** click-to-view works keyboard-only and on touch; axe has no violations.
 
@@ -45,8 +48,8 @@ Build in this order so the contract settles once.
 
 ## Phase 6 — Wrappers, demos, docs, release (1.5 weeks)
 - React (`@lit/react`), Angular (standalone library in `packages/angular/lib`), Vue wrappers with typed props and events; SSR-safe import check; each wrapper has a runnable **sample app** with a backend picker (Python 8081, C# 8082, Java 8083, or custom URL) plus `?api=` and `?mode=dark`, and built-in sample data when no API is given.
-- Playwright e2e per source and per backend; accessibility pass; screenshots script (`tools/capture-screenshots.mjs`) for the README; size budgets enforced.
-- Docs: README with screenshots, `docs/GETTING-STARTED.md` (Route A: run a sample backend; Route B: bring your own API), `backend/README.md` (run, test, storage table, safety), CORS/SAS/presign checklists, theming, API reference, `docs/PUBLISHING.md`.
+- Sample apps include a **theme switcher** (default, a Sass-compiled custom brand, dark) to demonstrate rebranding; Playwright e2e per source and per backend; accessibility pass; screenshots script (`tools/capture-screenshots.mjs`) for the README; size budgets enforced.
+- Docs: `docs/THEMING.md` (the three rebrand routes, token table, Sass `@use … with` and classic Bootstrap import order, example brand themes, dark mode), README with screenshots, `docs/GETTING-STARTED.md` (Route A: run a sample backend; Route B: bring your own API), `backend/README.md` (run, test, storage table, safety), CORS/SAS/presign checklists, theming, API reference, `docs/PUBLISHING.md`.
 - **Exit:** **v1.0.0** release through changesets. Backends are in the repo but not published; no Docker images.
 
 ## Later (not committed)
@@ -66,6 +69,7 @@ About **8–9 weeks** for one developer to v1 (component and wrappers ≈ 5.5 we
 ## Decisions (all resolved)
 - **Private data:** both modes. Direct S3/Azure accepts only public or time-limited URLs (SAS, presigned); anything private goes through a backend with `HttpImageProvider`.
 - **Thumbnails:** none in v1. The grid shows originals (or an optional `thumb`/`thumb-template` the app supplies). Revisit in v1.1.
+- **Design system:** Bootstrap 5.3 with the SCSS theming standard (`!default` variables, maps, mixins, `--kz-*` CSS variables, `kz-` class prefix); users rebrand by Sass override, CSS variables or Bootstrap colour modes.
 - **Package name:** `@kanoza/image-library`; fix "kinora" in the README.
 - **Local files:** always served through a backend API and delivered to the frontend as a collection. No browser file picker, drag-and-drop or directory handle in v1.
 - **Wrappers:** React, Angular and Vue all ship in v1 (assumed from "all three backends in v1"; tell me if you want fewer).

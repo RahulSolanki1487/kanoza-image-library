@@ -55,7 +55,7 @@ The component never holds long-lived secrets. Direct S3/Azure modes accept only 
 | Paging | Client-side paging over a cursor; numbered pages when the total is known | S3/Azure return no total; static arrays and the local-disk backend do. |
 | Grid | CSS grid, `aspect-ratio` cells, `loading="lazy"`, placeholder | No layout shift, no layout library. |
 | Viewer | Own small lightbox (zoom, pan, rotate, keyboard, swipe) | Not Bootstrap-themed otherwise; avoids 20–60 KB libraries. |
-| UI | Bootstrap 5.3 classes, light DOM, `--kanoza-*` tokens | Inherits the host theme; same as the player. |
+| UI | **Bootstrap 5.3 is the design system.** Markup uses Bootstrap components and utilities (`btn`, `btn-group`, `breadcrumb`, `pagination`, `form-control`, `modal`-style dialog, `spinner-border`, `alert`, `ratio`, `visually-hidden`); light DOM so the host's Bootstrap CSS applies. Styling follows the Bootstrap **SCSS theming standard** (see *Theming and rebranding*). | One familiar system; users rebrand the same way they rebrand Bootstrap. |
 | Size budget | Core ≤ 15 KB gzip excluding `lit`; cloud providers lazy-loaded and ≤ 2 KB each | "Lightweight" is a CI-enforced requirement. |
 | License | Apache-2.0 | Same as the player. |
 
@@ -225,7 +225,7 @@ Thumbnails are not part of v1: backends return original URLs (`src`) and may inc
 | `goToPage(n)`, `openFolder(path)`, `refresh()` | `kanoza-page-change`, `kanoza-folder-change` |
 | `setZoom(n)`, `rotate(deg)`, `refreshTheme()` | `kanoza-error` (`LIST_FAILED`, `LOAD_FAILED`, `EXPIRED`, `CORS`, `UNSUPPORTED_FORMAT`) |
 
-Theme tokens: the same `--kanoza-*` set as the player (`accent`, `bg`, `surface`, `text`, `muted`, `border`, `radius`, `font`) plus `--kanoza-grid-gap`, `--kanoza-cell-min`, `--kanoza-overlay`.
+Theming is described in *Theming and rebranding* below.
 
 ### Viewer
 
@@ -241,6 +241,75 @@ Theme tokens: the same `--kanoza-*` set as the player (`accent`, `bg`, `surface`
 6. No images in the grid larger than needed: caveat below.
 
 > **Caveat (v1 decision: no thumbnails):** the grid downloads the original images, bounded by lazy loading and the default page size of 24. Large originals make big folders slow on mobile data. Apps that already have smaller copies can point to them with `thumb-template` or an item's `thumb`.
+
+## Theming and rebranding
+
+The component is built **on Bootstrap 5.3** and themed the way Bootstrap itself is: Sass variables for build-time customisation, CSS custom properties for run-time customisation. Rebranding never requires editing library files.
+
+### What ships
+
+| File | Purpose |
+| --- | --- |
+| `scss/_variables.scss` | Every default, each marked `!default` so users override before import (`$kz-accent`, `$kz-grid-gap`, `$kz-cell-min`, `$kz-radius`, `$kz-overlay-bg`, `$kz-viewer-controls-bg`, …). Defaults derive from Bootstrap variables (`$primary`, `$border-radius`, `$body-bg`, `$font-family-base`) so a rebranded Bootstrap rebrands the component for free. |
+| `scss/_maps.scss` | Sass maps for sizes (`$kz-densities: (sm: 120px, md: 180px, lg: 260px)`) and colour roles; merged with user maps, like Bootstrap's `$theme-colors`. |
+| `scss/_mixins.scss` | `kz-cell-variant`, `kz-density`, `kz-color-mode` helpers, reusable in custom themes. |
+| `scss/_image-library.scss` | The component rules; reads `--kz-*` custom properties, falling back to Bootstrap's `--bs-*`. |
+| `scss/_index.scss` (`@use "@kanoza/image-library/scss"`) | Sass module entry with `@forward … show` of the public variables and mixins. |
+| `dist/image-library.css` | Precompiled default theme for users without Sass (`@kanoza/image-library/image-library.css`). |
+
+Naming follows Bootstrap: component prefix `kz-`, variables `$kz-*`, CSS variables `--kz-*`, no `!important`, no ID selectors, low specificity, so apps override with plain CSS.
+
+### Three ways to rebrand
+
+1. **Sass (build time, recommended).** Override defaults when importing, and recompile with your own Bootstrap overrides in one pass:
+
+```scss
+@use "@kanoza/image-library/scss" with (
+  $kz-accent: #0f766e,
+  $kz-radius: 0.75rem,
+  $kz-grid-gap: 1rem,
+  $kz-cell-min: 200px
+);
+```
+   Or the classic Bootstrap order: set `$primary`, `$border-radius` etc., import Bootstrap's `functions`, `variables` and `maps`, then the component partials, then `bootstrap`. Bootstrap changes flow through.
+2. **CSS custom properties (run time, no rebuild).** Override on `:root`, a wrapper, or the element itself, including per-instance themes:
+
+```css
+kanoza-image-library {
+  --kz-accent: #0f766e;
+  --kz-radius: .75rem;
+  --kz-grid-gap: 1rem;
+  --kz-cell-min: 200px;
+  --kz-overlay-bg: rgb(0 0 0 / .9);
+}
+```
+3. **Bootstrap color modes.** `data-bs-theme="dark"` on any ancestor (or `theme="light|dark|auto"` on the element, which sets it) switches colours through Bootstrap's `--bs-*` variables; `$kz-enable-dark-mode` mirrors Bootstrap's `$enable-dark-mode`.
+
+### Tokens
+
+| CSS variable | Sass variable | Styles | Default |
+| --- | --- | --- | --- |
+| `--kz-accent` | `$kz-accent` | Focus ring, selected cell, active page, viewer controls | `var(--bs-primary)` |
+| `--kz-accent-contrast` | computed with `color-contrast()` | Text on accent | auto |
+| `--kz-bg`, `--kz-surface`, `--kz-text`, `--kz-muted`, `--kz-border` | `$kz-bg`, … | Surfaces, text, borders | `--bs-body-bg`, `--bs-tertiary-bg`, `--bs-body-color`, `--bs-secondary-color`, `--bs-border-color` |
+| `--kz-radius` | `$kz-radius` | Cells, buttons, viewer | `var(--bs-border-radius)` |
+| `--kz-font` | `$kz-font-family` | Text | `var(--bs-body-font-family)` |
+| `--kz-grid-gap` | `$kz-grid-gap` | Gap between cells | `.5rem` |
+| `--kz-cell-min` | `$kz-cell-min` | Minimum cell width (drives `columns="auto"`) | `180px` |
+| `--kz-cell-aspect` | `$kz-cell-aspect` | Cell ratio (`1 / 1`, `4 / 3`, …) | `1 / 1` |
+| `--kz-overlay-bg` | `$kz-overlay-bg` | Viewer backdrop | `rgb(0 0 0 / .85)` |
+| `--kz-hover-scale`, `--kz-transition` | `$kz-hover-scale`, `$kz-transition` | Cell hover effect and motion (disabled by `prefers-reduced-motion`) | `1.02`, `.15s ease` |
+
+### Structure and styling hooks
+
+- Stable BEM-style class names (`.kz-grid`, `.kz-cell`, `.kz-cell__img`, `.kz-pager`, `.kz-viewer`, `.kz-viewer__stage`, `.kz-viewer__toolbar`) are **public API**; changing them is a breaking change.
+- Bootstrap utility classes are used where possible, so users can restyle with Bootstrap utilities or their own CSS.
+- Optional render slots/templates for cells, empty state, toolbar and viewer info (`<template slot="cell">` in plain JS, `cellTemplate` in React/Vue/Angular), so layout rebranding does not require forking.
+- Icons use Bootstrap Icons (peer dependency) by class name; users may swap the icon set through `--kz-icon-*` content tokens or the `icons` property.
+
+### Peer dependencies
+
+`bootstrap ^5.3` and `bootstrap-icons` are peer dependencies, as in `kanoza-file-explorer`; the host controls their versions. `sass` is needed only by users who choose the Sass route.
 
 ## Security
 
