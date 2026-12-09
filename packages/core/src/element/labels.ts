@@ -18,6 +18,9 @@ export interface Labels {
   previous: string;
   next: string;
   page: (n: number) => string;
+  /** Phone pager text between Previous and Next; `pages` is undefined when the total is unknown. */
+  pageStatus: (page: number, pages: number | undefined) => string;
+  changeDensity: string;
   open: (title: string) => string;
   viewer: (title: string) => string;
   viewerTools: string;
@@ -71,6 +74,8 @@ export const defaultLabels: Labels = {
   previous: 'Previous',
   next: 'Next',
   page: (n) => `Page ${n}`,
+  pageStatus: (page, pages) => (pages === undefined ? `Page ${page}` : `Page ${page} of ${pages}`),
+  changeDensity: 'Change density',
   open: (title) => title,
   viewer: (title) => `Image viewer: ${title}`,
   viewerTools: 'Viewer tools',
