@@ -365,6 +365,52 @@ kanoza-image-library {
 | `--kz-overlay-bg` | `$kz-overlay-bg` | Viewer backdrop | `rgb(0 0 0 / .85)` |
 | `--kz-hover-scale`, `--kz-transition` | `$kz-hover-scale`, `$kz-transition` | Cell hover effect and motion (disabled by `prefers-reduced-motion`) | `1.02`, `.15s ease` |
 
+### Per-part tokens (everything is customisable)
+
+**Rule: every visual property of every part has its own token, and each falls back to the global token above.** Set only the global ones for a quick rebrand, or override a single part. Per part the pattern is the same: `--kz-<part>-bg`, `-color`, `-border-color`, `-border-width`, `-border-style`, `-radius`, `-padding`, `-shadow`, `-font-size`, plus `-hover-*`, `-active-*`, `-focus-*`, `-disabled-*` and `-selected-*` variants of bg, color and border-color where the part has that state. Each has a matching `$kz-<part>-*` Sass variable (`!default`) and a Sass map entry, so build-time and run-time overrides cover the same surface.
+
+| Part (`<part>`) | Class | Example tokens |
+| --- | --- | --- |
+| `root` | `.kz-root` | `--kz-root-bg`, `--kz-root-border-color`, `--kz-root-border-width`, `--kz-root-radius`, `--kz-root-padding` |
+| `toolbar` | `.kz-toolbar` | `--kz-toolbar-bg`, `--kz-toolbar-border-color`, `--kz-toolbar-color` |
+| `breadcrumb` | `.kz-breadcrumb` | `--kz-breadcrumb-color`, `--kz-breadcrumb-link-color`, `--kz-breadcrumb-divider-color` |
+| `search` | `.kz-search` | `--kz-search-bg`, `--kz-search-border-color`, `--kz-search-focus-border-color`, `--kz-search-placeholder-color` |
+| `count` | `.kz-count` | `--kz-count-color`, `--kz-count-strong-color`, `--kz-count-font-size` |
+| `folder` | `.kz-folder` | `--kz-folder-bg`, `--kz-folder-border-color`, `--kz-folder-hover-bg`, `--kz-folder-icon-color` |
+| `cell` | `.kz-cell` | `--kz-cell-bg`, `--kz-cell-border-color`, `--kz-cell-border-width`, `--kz-cell-radius`, `--kz-cell-shadow`, `--kz-cell-hover-border-color`, `--kz-cell-selected-border-color`, `--kz-cell-focus-ring-color`, `--kz-cell-focus-ring-width` |
+| `pager` | `.kz-pager` | `--kz-pager-bg`, `--kz-pager-color`, `--kz-pager-border-color`, `--kz-pager-active-bg`, `--kz-pager-active-color`, `--kz-pager-disabled-color` |
+| `overlay` | `.kz-viewer` | `--kz-overlay-bg`, `--kz-viewer-blur` |
+| `viewer-bar` | `.kz-viewer__toolbar` | `--kz-viewer-bar-bg`, `--kz-viewer-bar-border-color`, `--kz-viewer-bar-color` |
+| `tool` | `.kz-tool` | `--kz-tool-bg`, `--kz-tool-color`, `--kz-tool-border-color`, `--kz-tool-hover-bg`, `--kz-tool-active-bg`, `--kz-tool-pressed-bg`, `--kz-tool-radius` |
+| `stage` | `.kz-viewer__stage` | `--kz-stage-bg`, `--kz-stage-image-radius`, `--kz-stage-image-shadow`, `--kz-stage-image-border-color` |
+| `nav` | `.kz-viewer__nav` | `--kz-nav-bg`, `--kz-nav-color`, `--kz-nav-border-color`, `--kz-nav-hover-bg` |
+| `progress` | `.kz-viewer__progress` | `--kz-progress-bg`, `--kz-progress-fill` |
+| `panel` | `.kz-panel` | `--kz-panel-bg`, `--kz-panel-color`, `--kz-panel-border-color`, `--kz-panel-width`, `--kz-panel-padding` |
+| `panel-row` | `.kz-panel__row` | `--kz-panel-label-color`, `--kz-panel-value-color`, `--kz-panel-row-border-color`, `--kz-panel-heading-color` |
+| `badge` | `.kz-badge` | `--kz-badge-bg`, `--kz-badge-color`, `--kz-badge-border-color` (slideshow and zoom badges) |
+| `state` | `.kz-state` | `--kz-state-color`, `--kz-state-error-bg`, `--kz-state-error-border-color`, `--kz-state-error-color`, `--kz-skeleton-bg` |
+| `kbd` | `.kz-kbd` | `--kz-kbd-bg`, `--kz-kbd-color`, `--kz-kbd-border-color` |
+
+Examples:
+
+```css
+/* One part */
+kanoza-image-library { --kz-cell-border-color: #0f766e; --kz-cell-border-width: 2px; --kz-cell-radius: 12px; }
+/* Viewer only */
+kanoza-image-library { --kz-overlay-bg: #000; --kz-panel-bg: #fff; --kz-panel-color: #212529; --kz-tool-pressed-bg: #0f766e; }
+```
+```scss
+@use "@kanoza/image-library/scss" with (
+  $kz-cell-border-color: #0f766e,
+  $kz-panel-bg: #fff,
+  $kz-tool-radius: 999px
+);
+```
+
+**Beyond tokens.** The classes in the table are public, low-specificity and `!important`-free, so any property tokens do not cover is a plain CSS rule away (`.kz-cell { filter: grayscale(.2) }`). A `theme-map` Sass map and the `kz-theme()` mixin generate a whole named theme (light, dark, brand) in one call, and `themes` can be applied per instance with `data-kz-theme="brand"`. Parts can also be replaced entirely through the template slots. Icons, text labels and counters' wording (`labels` property for localisation) are customisable too.
+
+**Guarantee and test.** Each token is listed in a generated reference (`docs/THEMING.md`, built from the SCSS maps so it cannot drift), and a CI test fails if a colour, border or background in the compiled CSS is hard-coded instead of reading a token. Contrast-sensitive pairs (accent on accent-contrast, panel text on panel bg) keep their automatic `color-contrast()` defaults, and the docs warn that overriding one side can break WCAG contrast.
+
 ### Structure and styling hooks
 
 - Stable BEM-style class names (`.kz-grid`, `.kz-cell`, `.kz-cell__img`, `.kz-pager`, `.kz-viewer`, `.kz-viewer__stage`, `.kz-viewer__toolbar`) are **public API**; changing them is a breaking change.
