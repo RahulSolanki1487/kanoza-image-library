@@ -1,65 +1,56 @@
-# Kanoza Image Library — Delivery Plan
+# Kanoza Image Library — Frontend Delivery Plan
 
-Companion to [architecture.md](architecture.md). Each phase ends in something demonstrable and merges through its own `feature/*` branch and PR (tests + CI green before merge).
+Companion to [architecture.md](architecture.md). Scope: the web component, its providers and the framework wrappers only. Each phase ends in something demonstrable and merges through its own `feature/*` branch and PR (tests, typecheck and size check green before merge).
 
-## Phase 0 — Foundations (≈ 2–3 days)
-- npm workspaces monorepo: `packages/*`, `server/*`, `apps/*`, `e2e`; TypeScript ~5.9, Vitest, ESLint, `.editorconfig`.
-- CI (typecheck, test, build, size) and changesets, copied from the video player.
-- `docker-compose.yml`: **Azurite** + **MinIO** (or SeaweedFS); seed script that uploads ~60 sample images across folders, including a HEIC, an SVG and a 20 MB JPEG.
-- ADRs 0001–0004: web-component core, thumbnail strategy, storage adapter interface, access/signing.
-- **Exit:** `npm test` runs and passes on an empty skeleton; `docker compose up` + seed works.
+## Phase 0 — Foundations (2 days)
+- npm workspaces: `packages/image-library`, `packages/react`, `packages/vue`, `packages/angular`, `apps/*`, `e2e`.
+- TypeScript ~5.9, Vitest + happy-dom, ESLint, `.editorconfig`, changesets.
+- CI: typecheck, test, build, `check-size`.
+- ADRs: web-component core, provider interface, no-SDK cloud access, thumbnail policy.
+- **Exit:** empty skeleton builds and tests green in CI.
 
-## Phase 1 — Backend listing (≈ 1 week)
-- `StorageAdapter`, `UrlSigner`, `ThumbnailResolver`, `ImageFilter`, `Clock`, `Config` interfaces; `ImageListingService`.
-- `S3StorageAdapter`, `AzureStorageAdapter` and `FileSystemStorageAdapter` (list, folders, cursor) + adapter registry keyed by `STORAGE_PROVIDER`.
-- Filesystem: `FS_ROOT` containment (real-path, symlink policy), `GET /api/files/*` with Range/ETag, HMAC-signed links.
-- `GET /api/images`, `/api/images/item`, `/healthz`; path validation, `ROOT_PREFIX`, CORS.
-- Signed mode: S3 presigned + Azure user-delegation SAS.
-- Shared **adapter contract test-suite** run against InMemory, temp-dir filesystem, MinIO, Azurite.
-- **Exit:** `curl /api/images?folder=trips/` returns identical JSON shape against both clouds locally.
+## Phase 1 — Core + URL array (1 week)
+- Types, `ImageProvider` contract, `ImageLibraryError`, `StaticImageProvider` (strings and objects, URL allowlist, filter, in-memory paging and search).
+- `<kanoza-image-library>` element: grid, pager (Prev/Next and numbered), states (loading, empty, error), density, theme tokens, `theme` attribute.
+- Lazy loading, `srcset`, placeholder, no layout shift.
+- React demo with an `items` array.
+- **Exit:** a page of URLs renders as a responsive, themable, paged grid; core under 10 KB gzip so far.
 
-## Phase 2 — Core component, grid only (≈ 1 week)
-- `ImageProvider`, `HttpImageProvider`, `StaticImageProvider` (URL strings and objects), `LocalFilesProvider` (file input, folder input, drag-drop, File System Access API), paging controller (Prev/Next, numbered when `totalCount`).
-- `<kanoza-image-library>` Lit element (light DOM, Bootstrap): toolbar, breadcrumbs, grid, pager, empty/loading/error states.
-- Lazy loading, `srcset`, placeholders, density control, theme tokens, `theme` attribute.
-- React demo app first (fastest feedback).
-- **Exit:** browse nested folders on both clouds in the demo, 24 per page, no layout shift.
+## Phase 2 — Viewer (1 week)
+- Lightbox: open/close, next/previous across pages, zoom/pan/rotate, pinch and swipe, keyboard, neighbour preload, download, info panel.
+- Focus trap, ARIA, reduced motion; viewer maths unit-tested; lazy-loaded chunk.
+- **Exit:** click-to-view works keyboard-only and on touch; axe has no violations.
 
-## Phase 3 — Viewer (≈ 1 week)
-- Lightbox dialog: open/close, next/previous across pages, zoom/pan/rotate, pinch and swipe, keyboard, preload neighbours, download, info panel (size, dimensions, date).
-- Focus trap, `aria-*`, reduced motion; viewer maths unit-tested.
-- **Exit:** full click-to-view flow works with keyboard only and on a touch device; axe has zero violations.
+## Phase 3 — Cloud providers (1 week)
+- `S3Provider`: `ListObjectsV2` XML, prefixes → folders, continuation token, `url-resolver` hook for presigned URLs.
+- `AzureBlobProvider`: List Blobs XML, `BlobPrefix` → folders, `NextMarker`, SAS appended to image URLs.
+- Shared `ImageFilter` and "fill the page" loop; `thumb-template`; folder navigation and breadcrumbs; typed `CORS` and `EXPIRED` errors; refresh of expiring URLs.
+- Tests against recorded XML fixtures plus a mock endpoint server (no cloud account needed); optionally verify against MinIO and Azurite locally.
+- **Exit:** the same demo browses a public S3 bucket and an Azure container with a SAS; each provider chunk ≤ 2 KB gzip.
 
-## Phase 4 — Thumbnails and formats (≈ 1 week)
-- `server/thumbs`: pure `generateRenditions(buffer)` (sharp: orient, resize 320/640/1280/2048, WebP, BlurHash, dimensions) + S3 Lambda handler + Azure Function handler (thin wrappers).
-- `PrefixThumbnailResolver` and `CdnQueryThumbnailResolver`; fallback to original with a queued job.
-- HEIC/TIFF conversion; SVG-as-`<img>` only; "Preview unavailable" state.
-- Filesystem: lazy thumbnail generation with disk cache (`.thumbs`); browser files: canvas downscale thumbnails.
-- **Exit:** a 20 MB upload shows a thumbnail within seconds and the grid transfers < 150 KB per image.
+## Phase 4 — HTTP provider + local files (1 week)
+- `HttpImageProvider` with the documented JSON contract, `with-credentials`, `requestHeaders`, item refresh. Publish the contract as `docs/contract.md` with an example payload (includes the filesystem-backed server case).
+- `LocalFilesProvider`: file input, folder input, drag-and-drop (`accept-drop`), `showDirectoryPicker` with sub-folders on Chromium, flat list elsewhere; canvas thumbnails; object URL lifecycle; "Preview unavailable" state.
+- **Exit:** drop a folder of photos and browse them; point at a sample JSON endpoint and browse it.
 
-## Phase 5 — Wrappers, index, hardening (≈ 1–1.5 weeks)
-- Angular (standalone), React, Vue wrappers + demos; SSR-safety check.
-- Optional folder index (SQLite `node:sqlite`) with rebuild + events (S3/MinIO, Event Grid, simple shape) → numbered pages and exact totals.
-- Extract shared `@kanoza/storage` and `@kanoza/theme` with the video player if both are stable.
-- Playwright e2e on Azurite + MinIO; size budget; docs (`docs/setup/storage.md`, README, CORS/IAM checklists).
-- **Exit:** v0.1.0 release candidate via changesets.
+## Phase 5 — Wrappers, polish, release (1 week)
+- React (`@lit/react`), Angular (standalone), Vue wrappers with typed props and events; SSR-safe import check; demos for each.
+- Playwright e2e per source; accessibility pass; visual snapshots; size budgets enforced.
+- Docs: README, per-source setup (S3/Azure CORS and SAS checklists), theming, API reference.
+- **Exit:** v0.1.0 release candidate through changesets.
 
-> Sources delivered by phase: URL array and browser files in Phase 2 (no backend needed, so the demo works on day one); filesystem in Phase 1 and 4; Azure and S3 in Phase 1.
+## Later (not committed)
+Justified/masonry layout · multi-select and zip download · slideshow · EXIF panel · GCS provider · IndexedDB-remembered local folders · video items opening `<kanoza-player>`.
 
-## Phase 6 — Later (not committed)
-GCS adapter · justified/masonry layout · multi-select + download-zip · slideshow · upload component · EXIF/geo panel · tags/search index · video items opening `<kanoza-player>`.
-
-## Order of work inside a phase
-1. Write the interface and its fake. 2. Write the unit tests. 3. Implement. 4. Wire into HTTP/UI. 5. Check the diff against SOLID before the PR (handlers hold no rules; no `switch` on provider or format; infrastructure injected).
+## Working rules per phase
+1. Interface and fake first. 2. Unit tests. 3. Implement. 4. Wire into the element. 5. Check the diff against SOLID (no `switch` on source or format; `fetch`, clock and object-URL creation injected) before the PR.
 
 ## Estimate
-About **6–7 weeks** for one developer to v0.1.0; Phases 1–3 (≈ 3 weeks) already give a working browse-and-view product on both clouds.
+About **5–6 weeks** for one developer to v0.1.0. Phases 1–2 (about 2 weeks) already give a working URL-array gallery with viewer.
 
 ## Decisions needed from you
-1. **Thumbnails:** pre-generated renditions with a worker (recommended) or a resizing CDN?
-2. **Deployment target:** Azure only, AWS only, or both? (Decides which worker handlers ship first.)
+1. **Private data:** is "public or time-limited URLs only" acceptable for direct S3/Azure, with `HttpImageProvider` for everything private?
+2. **Thumbnails:** are thumbnails available in your storage (`thumb-template`), or must the grid use originals?
 3. **Package scope/name:** `@kanoza/image-library` OK? (README says "kinora".)
-4. **Backend language:** Node/TypeScript like the video API (recommended, shares code), or .NET?
-5. Filesystem mode: is it for local dev only, or a production source (decides whether to ship signed `/api/files` links and the file watcher in v1)?
-6. Browser files: is a flat list enough on non-Chromium browsers, or must sub-folders work everywhere?
-7. Is the folder index needed in v1, or can numbered paging wait?
+4. **Browser files:** is a flat list enough outside Chromium?
+5. **Frameworks:** do you need all three wrappers in v0.1.0, or React and Angular first?
