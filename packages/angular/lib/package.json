@@ -44,5 +44,14 @@
   },
   "files": [
     "dist"
+  ],
+  "homepage": "https://github.com/RahulSolanki1487/kanoza-image-library/tree/main/packages/angular/lib#readme",
+  "bugs": {
+    "url": "https://github.com/RahulSolanki1487/kanoza-image-library/issues"
+  },
+  "keywords": [
+    "angular",
+    "image-gallery",
+    "web-component"
   ]
 }

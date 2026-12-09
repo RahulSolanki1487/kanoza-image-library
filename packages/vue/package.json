@@ -8,9 +8,14 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -21,8 +26,25 @@
     "url": "https://github.com/RahulSolanki1487/kanoza-image-library.git",
     "directory": "packages/vue"
   },
-  "publishConfig": { "access": "public" },
-  "dependencies": { "@kanoza/image-library": "*" },
-  "peerDependencies": { "vue": ">=3.3" },
-  "devDependencies": { "vue": "^3.5.0" }
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@kanoza/image-library": "*"
+  },
+  "peerDependencies": {
+    "vue": ">=3.3"
+  },
+  "devDependencies": {
+    "vue": "^3.5.0"
+  },
+  "homepage": "https://github.com/RahulSolanki1487/kanoza-image-library/tree/main/packages/vue#readme",
+  "bugs": {
+    "url": "https://github.com/RahulSolanki1487/kanoza-image-library/issues"
+  },
+  "keywords": [
+    "vue",
+    "image-gallery",
+    "web-component"
+  ]
 }

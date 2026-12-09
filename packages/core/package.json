@@ -53,5 +53,19 @@
   "devDependencies": {
     "esbuild": "^0.28.2",
     "sass": "^1.109.0"
-  }
+  },
+  "homepage": "https://github.com/RahulSolanki1487/kanoza-image-library/tree/main/packages/core#readme",
+  "bugs": {
+    "url": "https://github.com/RahulSolanki1487/kanoza-image-library/issues"
+  },
+  "keywords": [
+    "image-gallery",
+    "image-viewer",
+    "web-component",
+    "lit",
+    "bootstrap",
+    "carousel",
+    "s3",
+    "azure-blob"
+  ]
 }
