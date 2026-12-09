@@ -1,11 +1,11 @@
 # Kanoza Image Library — Frontend Delivery Plan
 
-Companion to [architecture.md](architecture.md). Scope: the web component, its providers and the framework wrappers only. Each phase ends in something demonstrable and merges through its own `feature/*` branch and PR (tests, typecheck and size check green before merge).
+Companion to [architecture.md](architecture.md). Scope: the web component, its providers, the framework wrappers and demos, plus read-only sample backends in Python, C# and Java used as reference (not published). Each phase ends in something demonstrable and merges through its own `feature/*` branch and PR (tests, typecheck and size check green before merge).
 
 ## Phase 0 — Foundations (2 days)
-- npm workspaces: `packages/image-library`, `packages/react`, `packages/vue`, `packages/angular`, `apps/*`, `e2e`.
+- Layout like `kanoza-file-explorer`: npm workspaces `packages/core|react|vue|angular`, `backend/{python,dotnet,java}`, `backend/sample-images`, `docs/`, `e2e/`.
 - TypeScript ~5.9, Vitest + happy-dom, ESLint, `.editorconfig`, changesets.
-- CI: typecheck, test, build, `check-size`.
+- CI: frontend job (typecheck, test, build, `check-size`) plus one job per backend (`pytest`, `dotnet test`, `mvn test`).
 - ADRs: web-component core, provider interface, no-SDK cloud access, thumbnail policy.
 - **Exit:** empty skeleton builds and tests green in CI.
 
@@ -33,11 +33,21 @@ Companion to [architecture.md](architecture.md). Scope: the web component, its p
 - `LocalFilesProvider`: file input, folder input, drag-and-drop (`accept-drop`), `showDirectoryPicker` with sub-folders on Chromium, flat list elsewhere; canvas thumbnails; object URL lifecycle; "Preview unavailable" state.
 - **Exit:** drop a folder of photos and browse them; point at a sample JSON endpoint and browse it.
 
-## Phase 5 — Wrappers, polish, release (1 week)
-- React (`@lit/react`), Angular (standalone), Vue wrappers with typed props and events; SSR-safe import check; demos for each.
-- Playwright e2e per source; accessibility pass; visual snapshots; size budgets enforced.
-- Docs: README, per-source setup (S3/Azure CORS and SAS checklists), theming, API reference.
-- **Exit:** v0.1.0 release candidate through changesets.
+## Phase 5 — Reference backends (2 weeks)
+Build in this order so the contract settles once.
+1. **Contract first (2 days):** `docs/contract.md`, JSON schema, language-neutral fixtures in `backend/contract-fixtures`, `backend/sample-images` (nested folders, a large JPEG, an SVG, a HEIC).
+2. **Python / FastAPI (4 days):** storage interface, `local`, `azure`, `s3` providers, path normaliser, image filter, thumbnail service (Pillow, disk cache), routes, `pytest` incl. fixture replay.
+3. **C# / ASP.NET Core (3 days):** same structure with ImageSharp; `dotnet test` (xUnit) replays the fixtures.
+4. **Java / Spring Boot (3 days):** same structure with Thumbnailator; `mvn test` replays the fixtures.
+5. **Local dev (1 day):** `docker-compose.yml` with Azurite and MinIO plus a seed script, so cloud providers can be exercised without an account.
+- Rule for each: storage interface has no write methods; handlers hold no rules; config and clock injected; path traversal and symlink-escape tests.
+- **Exit:** the same demo browses local, Azurite and MinIO through each of the three backends; all three pass the shared fixtures.
+
+## Phase 6 — Wrappers, demos, docs, release (1.5 weeks)
+- React (`@lit/react`), Angular (standalone library in `packages/angular/lib`), Vue wrappers with typed props and events; SSR-safe import check; each wrapper has a runnable demo that accepts `?api=` and `?mode=dark`, with built-in sample data when no API is given.
+- Playwright e2e per source and per backend; accessibility pass; screenshots script (`tools/capture-screenshots.mjs`) for the README; size budgets enforced.
+- Docs: README with screenshots, `docs/GETTING-STARTED.md` (Route A: run a sample backend; Route B: bring your own API), `backend/README.md` (run, test, storage table, safety), CORS/SAS/presign checklists, theming, API reference, `docs/PUBLISHING.md`.
+- **Exit:** v0.1.0 release candidate through changesets. Backends are in the repo but not published.
 
 ## Later (not committed)
 Justified/masonry layout · multi-select and zip download · slideshow · EXIF panel · GCS provider · IndexedDB-remembered local folders · video items opening `<kanoza-player>`.
@@ -46,9 +56,10 @@ Justified/masonry layout · multi-select and zip download · slideshow · EXIF p
 1. Interface and fake first. 2. Unit tests. 3. Implement. 4. Wire into the element. 5. Check the diff against SOLID (no `switch` on source or format; `fetch`, clock and object-URL creation injected) before the PR.
 
 ## Estimate
-About **5–6 weeks** for one developer to v0.1.0. Phases 1–2 (about 2 weeks) already give a working URL-array gallery with viewer.
+About **8–9 weeks** for one developer to v0.1.0 (component and wrappers ≈ 5.5 weeks, reference backends ≈ 2 weeks, docs and release ≈ 1 week). Phases 1–2 (about 2 weeks) already give a working URL-array gallery with viewer. Backends can run in parallel with Phases 2–4 if a second person is available.
 
 ## Decisions needed from you
+0. **Backends:** do the samples need Docker images and a deploy script, or are run-from-source instructions enough? Should all three be at feature parity at v0.1.0, or Python first and C#/Java next?
 1. **Private data:** is "public or time-limited URLs only" acceptable for direct S3/Azure, with `HttpImageProvider` for everything private?
 2. **Thumbnails:** are thumbnails available in your storage (`thumb-template`), or must the grid use originals?
 3. **Package scope/name:** `@kanoza/image-library` OK? (README says "kinora".)

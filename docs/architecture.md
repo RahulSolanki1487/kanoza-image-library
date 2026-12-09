@@ -6,9 +6,25 @@ Status: Proposed (frontend only) · 2026-12-09 · Owner: Rahul · Modelled on `k
 
 `<kanoza-image-library>` is a lightweight, framework-agnostic web component (Lit, light DOM, Bootstrap 5.3) that displays images from a **source** as a paged thumbnail grid, with a full-screen viewer for the image you click. Thin Angular, React and Vue wrappers sit on top.
 
-**Scope: the component only.** It has no server of its own, no thumbnail worker and no upload. It reads images from sources the app already has. Anything server-side is a contract the component consumes (see *Source contracts*), not something this project builds.
+**Scope: the component, plus reference samples.** The shipped, versioned product is the component and its wrappers. It has no server of its own and does not upload. Alongside it the repo carries **sample apps and read-only reference backends in C#, Java and Python**, laid out like `kanoza-file-explorer`, so anyone can copy a working end-to-end example. The backends are samples, not a supported service: they implement the documented `HttpImageProvider` contract and are not published to npm.
 
-Out of scope: backend/API, thumbnail generation, upload, edit, delete, tags, search index, video.
+Out of scope: a production image service, upload, edit, delete, tags, search index, video.
+
+```
+Angular / React / Vue component → @kanoza/image-library (core) → HTTP API (Python | C# | Java) → Local | Azure Blob | S3
+```
+
+## Repository layout
+
+| Folder | What it is |
+| --- | --- |
+| `packages/core` | The web component, providers, viewer, styles, types (`@kanoza/image-library`) |
+| `packages/react`, `packages/vue`, `packages/angular` | Wrappers, each with a runnable demo app (Angular's publishable library in `packages/angular/lib`) |
+| `backend/python`, `backend/dotnet`, `backend/java` | Equivalent read-only sample APIs (FastAPI, ASP.NET Core minimal API, Spring Boot) |
+| `backend/sample-images` | A few photos in nested folders for the local provider |
+| `docs/` | `architecture.md`, `plan.md`, `GETTING-STARTED.md`, `contract.md`, screenshots |
+| `e2e/` | Playwright tests |
+| `.github/workflows` | CI (frontend + three backend jobs), publish |
 
 ## Sources
 
@@ -19,7 +35,7 @@ Each source is an `ImageProvider`; the grid and viewer never know which one is i
 | **Array of URLs** (strings or objects) | `StaticImageProvider` | nothing | Default for small/public galleries, CMS output |
 | **AWS S3** | `S3Provider` | Public bucket, or a presigned/credentialed list URL; bucket CORS | Calls `ListObjectsV2` REST directly (XML), no AWS SDK |
 | **Azure Blob Storage** | `AzureBlobProvider` | Public container, or container SAS URL (`sp=rl`); container CORS | Calls List Blobs REST directly (XML), no Azure SDK |
-| **Any backend** | `HttpImageProvider` | An endpoint returning the JSON contract below | Use for private buckets with server-side signing, filesystem folders, databases |
+| **Any backend** | `HttpImageProvider` | An endpoint returning the JSON contract below | Use for private buckets with server-side signing, filesystem folders, databases. **Reference implementations in Python, C# and Java ship in `backend/`.** |
 | **Files in the browser** (file input, folder input, drag-and-drop, `showDirectoryPicker`) | `LocalFilesProvider` | nothing | Object URLs; nothing is uploaded |
 | **Your own** | any `ImageProvider` | — | Interface below |
 
@@ -131,6 +147,43 @@ All implementations honour the same contract: `list` rejects with a typed `Image
 
 Storage cannot filter by extension, so S3 and Azure providers keep requesting until they have `pageSize` images or the listing ends; an `ImageFilter` (extension list, configurable via `image-types`) decides what counts as an image.
 
+## Reference backends (samples)
+
+Three equivalent implementations of one HTTP contract; the component does not care which is used.
+
+| Folder | Stack | Run | Test |
+| --- | --- | --- | --- |
+| `backend/python` | FastAPI, Pillow | `uvicorn app.main:app_factory --factory --port 8081` | `pytest` |
+| `backend/dotnet` | ASP.NET Core minimal API (.NET 10), ImageSharp | `dotnet run --project ImageLibrary.Api --urls http://localhost:8081` | `dotnet test` |
+| `backend/java` | Spring Boot 3 (Java 17), Thumbnailator | `mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081` | `mvn test` |
+
+### Contract (`docs/contract.md`)
+
+| Route | Response |
+| --- | --- |
+| `GET /api/images?path=a/b&page=&pageSize=&token=&q=` | `ImagePage`: `folders[]`, `items[]` (`ImageItem` with `thumb`, `src`, `width`, `height`), `nextToken?`, `totalCount?` |
+| `GET /api/images/item?id=` | One `ImageItem` with fresh signed URLs (refresh) |
+| `GET /api/images/thumb?path=&w=` | Resized WebP/JPEG, cached; used as `thumb`/`srcset` |
+| `GET /api/images/file?path=` | Original bytes with `Range`, `ETag` (local provider only; cloud returns direct URLs) |
+
+Paths use `/`, no leading slash, `""` is the root. Errors: `400 {error}` for a bad path, `404 {error}` when missing; non-GET returns 405.
+
+### Storage providers (same three in each language)
+
+| | Local disk | Azure Blob | AWS S3 |
+| --- | --- | --- | --- |
+| Python env | `STORAGE_PROVIDER=local LOCAL_ROOT=../sample-images` | `STORAGE_PROVIDER=azure AZURE_STORAGE_CONNECTION_STRING=… AZURE_CONTAINER=images` | `STORAGE_PROVIDER=s3 S3_BUCKET=… S3_REGION=…` (`S3_ENDPOINT_URL` for MinIO) |
+| .NET | `Storage__Provider=local Storage__LocalRoot=…` | `Storage__Provider=azure …` | `Storage__Provider=s3 …` |
+| Java | `STORAGE_PROVIDER=local STORAGE_LOCALROOT=…` | `STORAGE_PROVIDER=azure …` | `STORAGE_PROVIDER=s3 …` |
+
+Also `PAGE_SIZE`, `CORS_ORIGINS`, `ACCESS_MODE` (`public` or `signed`), `THUMB_WIDTHS`, `THUMB_CACHE_DIR`.
+
+Each backend has the same small structure: a **storage interface** (list, stat, open; no write methods), three implementations, a path normaliser (rejects `..`, `\`, symlink escapes), an image filter, a thumbnail service (decode, orient, resize, cache), and thin route handlers that parse input, call one service and return. Registration picks the provider from config, so a new store is a new class. `fetch`-free, clock and config injected, so each backend is unit-testable with an in-memory fake.
+
+**Samples, not products:** read-only by design; no authentication by default (marked extension points: FastAPI dependency, `.RequireAuthorization()`, Spring Security); give the storage credential read-only access (*Storage Blob Data Reader*, `s3:ListBucket` + `s3:GetObject`).
+
+The samples also answer the thumbnail weakness: with a backend, the grid gets `thumb`/`srcset` URLs from `/api/images/thumb`, never originals.
+
 ## Component
 
 ### Structure
@@ -230,7 +283,8 @@ SOLID in practice: `fetch`, `Clock` and object-URL creation are injected into pr
 
 | Item | Note |
 | --- | --- |
-| Originals in the grid | Biggest weakness of a no-backend design; mitigated by `thumb-template`, `HttpImageProvider`, small pages. |
+| Originals in the grid | Biggest weakness of a no-backend design; solved by the reference backends' thumbnail route, or `thumb-template`, and small pages. |
+| Three backends to maintain | Contract tests are shared: one language-neutral fixture set (`backend/contract-fixtures`) that all three suites and the component's HTTP tests replay, so drift is caught in CI. |
 | CORS / public listing | S3 and Azure listing needs public list access or a pre-signed list URL; many teams will not allow public listing, so they will use `HttpImageProvider`. |
 | Browser file support | Directory handle is Chromium-only; others get a flat list. |
 | HEIC/TIFF/RAW | Not displayable in most browsers; shows a fallback and download. |
