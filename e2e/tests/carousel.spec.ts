@@ -12,6 +12,13 @@ for (const framework of frameworkNames) {
     await expect(viewer.locator('.kz-strip__thumb')).toHaveCount(12);
     await expect(viewer.locator('.kz-panel')).toBeVisible();
     await expect(viewer.getByRole('button', { name: 'Close' })).toHaveCount(0);
+    // A fitted image keeps a small margin from every edge of the stage.
+    const gaps = await viewer.evaluate((el) => {
+      const s = el.querySelector('.kz-viewer__stage')!.getBoundingClientRect();
+      const i = el.querySelector('.kz-viewer__img')!.getBoundingClientRect();
+      return [i.left - s.left, i.top - s.top, s.right - i.right, s.bottom - i.bottom];
+    });
+    for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(1.5);
     const title = viewer.locator('.kz-viewer__title');
     const first = await title.textContent();
     await viewer.locator('.kz-strip__thumb').nth(3).click();

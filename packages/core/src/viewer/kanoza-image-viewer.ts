@@ -42,6 +42,9 @@ const icon = (path: string, size = 20): TemplateResult => html`<svg width=${size
 const SWIPE_DISTANCE = 60;
 const WHEEL_SENSITIVITY = 0.0025;
 
+/** Space kept between a fitted image and each edge of the stage. */
+const STAGE_MARGIN_PX = 2;
+
 /**
  * The lightbox. Loaded on demand by `<kanoza-image-library>` and driven by a ViewerController;
  * this element only draws, measures and forwards input. Renders into a native modal <dialog>, which
@@ -253,7 +256,8 @@ export class KanozaImageViewer extends LitElement {
 
   private measure(stage: HTMLElement): void {
     const rect = stage.getBoundingClientRect();
-    this.controller?.setStage({ w: rect.width, h: rect.height });
+    const gap = STAGE_MARGIN_PX * 2; // "fit" leaves a margin so the image never touches the stage edges
+    this.controller?.setStage({ w: Math.max(0, rect.width - gap), h: Math.max(0, rect.height - gap) });
   }
 
   // --- Public (forwarded by <kanoza-image-library>) -----------------------------------------
