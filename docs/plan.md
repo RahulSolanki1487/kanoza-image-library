@@ -6,7 +6,7 @@ Companion to [architecture.md](architecture.md). Scope: the web component, its p
 - Layout like `kanoza-file-explorer`: npm workspaces `packages/core|react|vue|angular`, `backend/{python,dotnet,java}`, `backend/sample-images`, `docs/`, `e2e/`.
 - TypeScript ~5.9, Vitest + happy-dom, ESLint, `.editorconfig`, changesets.
 - CI: frontend job (typecheck, test, build, `check-size`) plus one job per backend (`pytest`, `dotnet test`, `mvn test`).
-- ADRs: web-component core, provider interface, no-SDK cloud access, thumbnail policy.
+- ADRs: web-component core, provider interface, no-SDK cloud access, thumbnail policy (none in v1).
 - **Exit:** empty skeleton builds and tests green in CI.
 
 ## Phase 1 — Core + URL array (1 week)
@@ -36,9 +36,9 @@ Companion to [architecture.md](architecture.md). Scope: the web component, its p
 ## Phase 5 — Reference backends (2 weeks)
 Build in this order so the contract settles once.
 1. **Contract first (2 days):** `docs/contract.md`, JSON schema, language-neutral fixtures in `backend/contract-fixtures`, `backend/sample-images` (nested folders, a large JPEG, an SVG, a HEIC).
-2. **Python / FastAPI (4 days):** storage interface, `local`, `azure`, `s3` providers, path normaliser, image filter, thumbnail service (Pillow, disk cache), routes, `pytest` incl. fixture replay.
-3. **C# / ASP.NET Core (3 days):** same structure with ImageSharp; `dotnet test` (xUnit) replays the fixtures.
-4. **Java / Spring Boot (3 days):** same structure with Thumbnailator; `mvn test` replays the fixtures.
+2. **Python / FastAPI (4 days):** storage interface, `local`, `azure`, `s3` providers, path normaliser, image filter, routes, `pytest` incl. fixture replay.
+3. **C# / ASP.NET Core (3 days):** same structure; `dotnet test` (xUnit) replays the fixtures.
+4. **Java / Spring Boot (3 days):** same structure; `mvn test` replays the fixtures.
 5. **Run instructions (1 day):** run-from-source steps only (no Docker images). A seed script uploads `sample-images` to Azure (or Azurite) and S3 (or MinIO) for anyone who already runs those emulators.
 - Rule for each: storage interface has no write methods; handlers hold no rules; config and clock injected; path traversal and symlink-escape tests.
 - **Exit:** the same demo app browses local disk, Azure and S3 through each of the three backends, switching backend with `?api=`; all three pass the shared fixtures. All three are required for v1.
@@ -58,14 +58,14 @@ Justified/masonry layout · multi-select and zip download · slideshow · EXIF p
 ## Estimate
 About **8–9 weeks** for one developer to v1 (component and wrappers ≈ 5.5 weeks, reference backends ≈ 2 weeks, docs and release ≈ 1 week). Phases 1–2 (about 2 weeks) already give a working URL-array gallery with viewer. Backends can run in parallel with Phases 2–4 if a second person is available.
 
-## Decided
+## Scope decided earlier
 - Release is **v1**; **all three backends (Python, C#, Java) are required** for it.
 - **No Docker images**; samples run from source.
 - The sample app runs the component against any of the three backends.
 
-## Decisions still needed from you
-1. **Private data:** is "public or time-limited URLs only" acceptable for direct S3/Azure, with `HttpImageProvider` for everything private?
-2. **Thumbnails:** are thumbnails available in your storage (`thumb-template`), or must the grid use originals?
-3. **Package scope/name:** `@kanoza/image-library` OK? (README says "kinora".)
-4. **Browser files:** is a flat list enough outside Chromium?
-5. **Frameworks:** do you need all three wrappers in v1, or React and Angular first?
+## Decisions (all resolved)
+- **Private data:** both modes. Direct S3/Azure accepts only public or time-limited URLs (SAS, presigned); anything private goes through a backend with `HttpImageProvider`.
+- **Thumbnails:** none in v1. The grid shows originals (or an optional `thumb`/`thumb-template` the app supplies). Revisit in v1.1.
+- **Package name:** `@kanoza/image-library`; fix "kinora" in the README.
+- **Browser files:** flat list outside Chromium; folder browsing is a Chromium enhancement.
+- **Wrappers:** React, Angular and Vue all ship in v1 (assumed from "all three backends in v1"; tell me if you want fewer).

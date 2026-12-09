@@ -52,7 +52,7 @@ The component never holds long-lived secrets. Direct S3/Azure modes accept only 
 | Component model | Lit core + Angular / React / Vue wrappers | Same as the video player. |
 | Cloud access | Direct REST list calls with `fetch` and a tiny XML parser, **no cloud SDKs** | Keeps the bundle small; SDKs are 100 KB+. |
 | Providers | One `ImageProvider` interface; each source is a class registered by name | Open/closed: a new source adds a class and a registration. |
-| Thumbnails | Component picks the best URL it is given (`thumb`, `srcset`), and can derive one by template (`thumb-template`), but never makes them | Generation is server/CDN work. |
+| Thumbnails | **None in v1.** The grid shows the `thumb` URL when an item has one (optional field, `thumb-template` pattern), otherwise `src` scaled by CSS. Nothing generates thumbnails. | Decided: keeps the component and the three backends small. Thumbnail generation can be added later without changing the contract. |
 | Paging | Client-side paging over a cursor; numbered pages when the total is known | S3/Azure return no total; static and local sources do. |
 | Grid | CSS grid, `aspect-ratio` cells, `loading="lazy"`, placeholder | No layout shift, no layout library. |
 | Viewer | Own small lightbox (zoom, pan, rotate, keyboard, swipe) | Not Bootstrap-themed otherwise; avoids 20–60 KB libraries. |
@@ -153,9 +153,9 @@ Three equivalent implementations of one HTTP contract; the component does not ca
 
 | Folder | Stack | Run | Test |
 | --- | --- | --- | --- |
-| `backend/python` | FastAPI, Pillow | `uvicorn app.main:app_factory --factory --port 8081` | `pytest` |
-| `backend/dotnet` | ASP.NET Core minimal API (.NET 10), ImageSharp | `dotnet run --project ImageLibrary.Api --urls http://localhost:8081` | `dotnet test` |
-| `backend/java` | Spring Boot 3 (Java 17), Thumbnailator | `mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081` | `mvn test` |
+| `backend/python` | FastAPI | `uvicorn app.main:app_factory --factory --port 8081` | `pytest` |
+| `backend/dotnet` | ASP.NET Core minimal API (.NET 10) | `dotnet run --project ImageLibrary.Api --urls http://localhost:8081` | `dotnet test` |
+| `backend/java` | Spring Boot 3 (Java 17) | `mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081` | `mvn test` |
 
 ### Contract (`docs/contract.md`)
 
@@ -163,7 +163,6 @@ Three equivalent implementations of one HTTP contract; the component does not ca
 | --- | --- |
 | `GET /api/images?path=a/b&page=&pageSize=&token=&q=` | `ImagePage`: `folders[]`, `items[]` (`ImageItem` with `thumb`, `src`, `width`, `height`), `nextToken?`, `totalCount?` |
 | `GET /api/images/item?id=` | One `ImageItem` with fresh signed URLs (refresh) |
-| `GET /api/images/thumb?path=&w=` | Resized WebP/JPEG, cached; used as `thumb`/`srcset` |
 | `GET /api/images/file?path=` | Original bytes with `Range`, `ETag` (local provider only; cloud returns direct URLs) |
 
 Paths use `/`, no leading slash, `""` is the root. Errors: `400 {error}` for a bad path, `404 {error}` when missing; non-GET returns 405.
@@ -176,13 +175,13 @@ Paths use `/`, no leading slash, `""` is the root. Errors: `400 {error}` for a b
 | .NET | `Storage__Provider=local Storage__LocalRoot=…` | `Storage__Provider=azure …` | `Storage__Provider=s3 …` |
 | Java | `STORAGE_PROVIDER=local STORAGE_LOCALROOT=…` | `STORAGE_PROVIDER=azure …` | `STORAGE_PROVIDER=s3 …` |
 
-Also `PAGE_SIZE`, `CORS_ORIGINS`, `ACCESS_MODE` (`public` or `signed`), `THUMB_WIDTHS`, `THUMB_CACHE_DIR`.
+Also `PAGE_SIZE`, `CORS_ORIGINS`, `ACCESS_MODE` (`public` or `signed`).
 
-Each backend has the same small structure: a **storage interface** (list, stat, open; no write methods), three implementations, a path normaliser (rejects `..`, `\`, symlink escapes), an image filter, a thumbnail service (decode, orient, resize, cache), and thin route handlers that parse input, call one service and return. Registration picks the provider from config, so a new store is a new class. `fetch`-free, clock and config injected, so each backend is unit-testable with an in-memory fake.
+Each backend has the same small structure: a **storage interface** (list, stat, open; no write methods), three implementations, a path normaliser (rejects `..`, `\`, symlink escapes), an image filter, and thin route handlers that parse input, call one service and return. Registration picks the provider from config, so a new store is a new class. `fetch`-free, clock and config injected, so each backend is unit-testable with an in-memory fake.
 
 **Samples, not products:** read-only by design; no authentication by default (marked extension points: FastAPI dependency, `.RequireAuthorization()`, Spring Security); give the storage credential read-only access (*Storage Blob Data Reader*, `s3:ListBucket` + `s3:GetObject`).
 
-The samples also answer the thumbnail weakness: with a backend, the grid gets `thumb`/`srcset` URLs from `/api/images/thumb`, never originals.
+Thumbnails are not part of v1: backends return original URLs (`src`) and may include `width`/`height` when cheaply known. An item may carry an optional `thumb` URL, so a later release or your own backend can add thumbnails with no contract change.
 
 ## Component
 
@@ -239,14 +238,14 @@ Theme tokens: the same `--kanoza-*` set as the player (`accent`, `bg`, `surface`
 
 ### Performance rules
 
-1. The grid requests only `thumb`/`srcset`, never `src`.
+1. The grid uses `thumb`/`srcset` when an item has them, otherwise `src`.
 2. Cells reserve space from `width`/`height` (square default).
 3. `loading="lazy"`, `decoding="async"`, first row `fetchpriority="high"`.
 4. In-flight list calls abort on page or folder change.
 5. Cloud providers and the viewer are dynamic imports; a grid-only page never downloads the viewer.
 6. No images in the grid larger than needed: caveat below.
 
-> **Caveat (important for lightweight):** without server-made thumbnails the grid downloads originals. With only the cloud REST providers, you must supply thumbnails (`thumb-template`, or `HttpImageProvider` returning `thumb`) or accept the cost. The default page size (24) and lazy loading bound the damage; the docs say this prominently.
+> **Caveat (v1 decision: no thumbnails):** the grid downloads the original images, bounded by lazy loading and the default page size of 24. Large originals make big folders slow on mobile data. Apps that already have smaller copies can point to them with `thumb-template` or an item's `thumb`.
 
 ## Security
 
@@ -283,9 +282,9 @@ SOLID in practice: `fetch`, `Clock` and object-URL creation are injected into pr
 
 | Item | Note |
 | --- | --- |
-| Originals in the grid | Biggest weakness of a no-backend design; solved by the reference backends' thumbnail route, or `thumb-template`, and small pages. |
+| Originals in the grid | v1 ships without thumbnails (decision). Mitigated by lazy loading, page size 24, optional `thumb`/`thumb-template`; revisit in v1.1. |
 | Three backends to maintain | Contract tests are shared: one language-neutral fixture set (`backend/contract-fixtures`) that all three suites and the component's HTTP tests replay, so drift is caught in CI. |
 | CORS / public listing | S3 and Azure listing needs public list access or a pre-signed list URL; many teams will not allow public listing, so they will use `HttpImageProvider`. |
 | Browser file support | Directory handle is Chromium-only; others get a flat list. |
 | HEIC/TIFF/RAW | Not displayable in most browsers; shows a fallback and download. |
-| Package scope | `@kanoza/image-library`; README says "kinora" — confirm. |
+| Package scope | `@kanoza/image-library` (confirmed); fix "kinora" in the README. |
