@@ -1,0 +1,352 @@
+# Kanoza Image Library — Frontend Component Design
+
+Status: Proposed (frontend only) · 2026-12-09 · Owner: Rahul · Modelled on `kanoza-video-player`'s player package
+
+## Summary
+
+`<kanoza-image-library>` is a lightweight, framework-agnostic web component (Lit, light DOM, Bootstrap 5.3) that displays images from a **source** as a paged thumbnail grid, with a full-screen viewer for the image you click. Thin Angular, React and Vue wrappers sit on top.
+
+**Scope: the component, plus reference samples.** The shipped, versioned product is the component and its wrappers. It has no server of its own and does not upload. Alongside it the repo carries **sample apps and read-only reference backends in C#, Java and Python**, laid out like `kanoza-file-explorer`, so anyone can copy a working end-to-end example. The backends are samples, not a supported service: they implement the documented `HttpImageProvider` contract and are not published to npm.
+
+Out of scope: a production image service, upload, edit, delete, tags, search index, video.
+
+```
+Angular / React / Vue component → @kanoza/image-library (core) → HTTP API (Python | C# | Java) → Local | Azure Blob | S3
+```
+
+## Repository layout
+
+| Folder | What it is |
+| --- | --- |
+| `packages/core` | The web component, providers, viewer, styles, types (`@kanoza/image-library`) |
+| `packages/react`, `packages/vue`, `packages/angular` | Wrappers, each with a runnable demo app (Angular's publishable library in `packages/angular/lib`) |
+| `backend/python`, `backend/dotnet`, `backend/java` | Equivalent read-only sample APIs (FastAPI, ASP.NET Core minimal API, Spring Boot) |
+| `backend/sample-images` | A few photos in nested folders for the local provider |
+| `docs/` | `architecture.md`, `plan.md`, `GETTING-STARTED.md`, `contract.md`, screenshots |
+| `e2e/` | Playwright tests |
+| `.github/workflows` | CI (frontend + three backend jobs), publish |
+
+## Sources
+
+Each source is an `ImageProvider`; the grid and viewer never know which one is in use.
+
+| Source | Provider | Needs | Notes |
+| --- | --- | --- | --- |
+| **Array of URLs** (strings or objects) | `StaticImageProvider` | nothing | Default for small/public galleries, CMS output |
+| **AWS S3** | `S3Provider` | Public bucket, or a presigned/credentialed list URL; bucket CORS | Calls `ListObjectsV2` REST directly (XML), no AWS SDK |
+| **Azure Blob Storage** | `AzureBlobProvider` | Public container, or container SAS URL (`sp=rl`); container CORS | Calls List Blobs REST directly (XML), no Azure SDK |
+| **Any backend** | `HttpImageProvider` | An endpoint returning the JSON contract below | Use for private buckets with server-side signing, filesystem folders, databases. **Reference implementations in Python, C# and Java ship in `backend/`.** |
+| **Your own** | any `ImageProvider` | — | Interface below |
+
+**Local files are always served through a backend.** The component never reads the user's disk. A server folder (local disk, network share) is exposed by the `local` storage provider of a reference backend (or your own), which returns the files to the frontend as a collection (`ImagePage` with `items[]` and `folders[]`) through `HttpImageProvider`. There is no browser file picker, drag-and-drop or `showDirectoryPicker` support.
+
+### Credentials rule
+
+The component never holds long-lived secrets. Direct S3/Azure modes accept only **public** or **time-limited URLs** (presigned list URL, SAS token). Apps with private data mint those URLs in their own backend and pass them in, or use `HttpImageProvider` and let the backend list and sign.
+
+## Key decisions
+
+| Decision | Choice | Why |
+| --- | --- | --- |
+| Component model | Lit core + Angular / React / Vue wrappers | Same as the video player. |
+| Cloud access | Direct REST list calls with `fetch` and a tiny XML parser, **no cloud SDKs** | Keeps the bundle small; SDKs are 100 KB+. |
+| Providers | One `ImageProvider` interface; each source is a class registered by name | Open/closed: a new source adds a class and a registration. |
+| Thumbnails | **None in v1.** The grid shows the `thumb` URL when an item has one (optional field, `thumb-template` pattern), otherwise `src` scaled by CSS. Nothing generates thumbnails. | Decided: keeps the component and the three backends small. Thumbnail generation can be added later without changing the contract. |
+| Paging | Client-side paging over a cursor; numbered pages when the total is known | S3/Azure return no total; static arrays and the local-disk backend do. |
+| Grid | CSS grid, `aspect-ratio` cells, `loading="lazy"`, placeholder | No layout shift, no layout library. |
+| Viewer | Own small lightbox (zoom, pan, rotate, keyboard, swipe) | Not Bootstrap-themed otherwise; avoids 20–60 KB libraries. |
+| UI | **Bootstrap 5.3 is the design system.** Markup uses Bootstrap components and utilities (`btn`, `btn-group`, `breadcrumb`, `pagination`, `form-control`, `modal`-style dialog, `spinner-border`, `alert`, `ratio`, `visually-hidden`); light DOM so the host's Bootstrap CSS applies. Styling follows the Bootstrap **SCSS theming standard** (see *Theming and rebranding*). | One familiar system; users rebrand the same way they rebrand Bootstrap. |
+| Size budget | Core ≤ 15 KB gzip excluding `lit`; cloud providers lazy-loaded and ≤ 2 KB each | "Lightweight" is a CI-enforced requirement. |
+| License | Apache-2.0 | Same as the player. |
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph Wrappers
+    A[Angular] & R[React] & V[Vue] & J[Plain JS / CDN]
+  end
+  subgraph Core["kanoza-image-library · Lit, light DOM"]
+    GC[Gallery controller<br/>paging, folders, selection]
+    GR[Grid view]
+    VW[Viewer / lightbox]
+  end
+  A & R & V & J --> Core
+  GC --> P{ImageProvider}
+  P --> ST[StaticImageProvider<br/>array of URLs]
+  P --> S3[S3Provider<br/>ListObjectsV2 REST]
+  P --> AZ[AzureBlobProvider<br/>List Blobs REST]
+  P --> HP[HttpImageProvider<br/>JSON contract]
+  S3 -.-> S3B[(S3 bucket)]
+  AZ -.-> AZB[(Azure container)]
+  HP -.-> BE[Your backend]
+  GR & VW -. image bytes .-> CDN[Storage / CDN / blob URLs]
+```
+
+### Packages
+
+| Package | Contents | Depends on |
+| --- | --- | --- |
+| `@kanoza/image-library` | Element, providers, grid, viewer, styles, types | `lit` |
+| `@kanoza/image-library-react` | `createComponent` wrapper | core, `@lit/react` |
+| `@kanoza/image-library-angular` | Standalone component | core |
+| `@kanoza/image-library-vue` | `defineComponent` wrapper | core |
+| `apps/demo-*` | One demo per framework | wrappers |
+| `e2e` | Playwright against a static fixture server and mock S3/Azure endpoints | — |
+
+## Provider contract
+
+```ts
+interface ImageItem {
+  id: string;                 // stable key, e.g. object key or URL
+  src: string;                // full-size URL (viewer)
+  title?: string;             // defaults to file name without extension
+  thumb?: string;             // grid URL; falls back to src
+  srcset?: string;
+  width?: number; height?: number;   // reserve space, avoid layout shift
+  placeholder?: string;       // tiny data URI or colour
+  alt?: string;
+  sizeBytes?: number;
+  takenAt?: string;
+  expiresAt?: string | null;  // for signed URLs
+}
+
+interface FolderItem { id: string; name: string; }
+
+interface ImagePage {
+  folders: FolderItem[];
+  items: ImageItem[];
+  page: number; pageSize: number;
+  nextCursor?: string;
+  totalCount?: number;
+}
+
+interface ImageQuery { folder: string; page?: number; pageSize: number; cursor?: string; q?: string; signal?: AbortSignal }
+
+interface ImageProvider {
+  list(query: ImageQuery): Promise<ImagePage>;
+  refresh?(id: string): Promise<ImageItem>;     // new signed URL
+}
+```
+
+All implementations honour the same contract: `list` rejects with a typed `ImageLibraryError` (never returns a half page), honours `signal`, and returns `folders` only for the requested folder.
+
+### Provider details
+
+**StaticImageProvider.** Accepts `(string | Partial<ImageItem>)[]`; strings become `{ id: url, src: url, title: fileName }`. Filters to allowed schemes (`http`, `https`, `blob`, `data:image/*`). Paging, `q` filtering and total are in memory. `items` can be replaced at any time.
+
+
+**S3Provider.** `GET {endpoint}/?list-type=2&prefix=…&delimiter=/&max-keys=…&continuation-token=…`. Parses `Contents`, `CommonPrefixes`, `NextContinuationToken`. Image URL is `{publicBaseUrl}/{key}` (or the presigned URL pattern the app supplies through `url-resolver`). Works for AWS S3, MinIO, R2, any S3-compatible store with CORS allowing `GET, HEAD`.
+
+**AzureBlobProvider.** `GET {container}?restype=container&comp=list&prefix=…&delimiter=/&maxresults=…&marker=…&{sas}`. Parses `Blob`, `BlobPrefix`, `NextMarker`. Appends the SAS token to each image URL when present. Container CORS must allow `GET`, `HEAD`.
+
+**HttpImageProvider.** `GET {provider-url}?folder=&page=&pageSize=&cursor=&q=` returning `ImagePage` JSON. Optional `GET {provider-url}/item?id=` for refresh. Supports `with-credentials` and `requestHeaders(url)`. This is the documented contract for any backend (including filesystem-backed ones).
+
+Storage cannot filter by extension, so S3 and Azure providers keep requesting until they have `pageSize` images or the listing ends; an `ImageFilter` (extension list, configurable via `image-types`) decides what counts as an image.
+
+## Reference backends (samples)
+
+Three equivalent implementations of one HTTP contract; the component does not care which is used.
+
+| Folder | Stack | Run | Test |
+| --- | --- | --- | --- |
+| `backend/python` | FastAPI | `uvicorn app.main:app_factory --factory --port 8081` | `pytest` |
+| `backend/dotnet` | ASP.NET Core minimal API (.NET 10) | `dotnet run --project ImageLibrary.Api --urls http://localhost:8081` | `dotnet test` |
+| `backend/java` | Spring Boot 3 (Java 17) | `mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081` | `mvn test` |
+
+### Contract (`docs/contract.md`)
+
+| Route | Response |
+| --- | --- |
+| `GET /api/images?path=a/b&page=&pageSize=&token=&q=` | `ImagePage`: `folders[]`, `items[]` (`ImageItem` with `thumb`, `src`, `width`, `height`), `nextToken?`, `totalCount?` |
+| `GET /api/images/item?id=` | One `ImageItem` with fresh signed URLs (refresh) |
+| `GET /api/images/file?path=` | Original bytes with `Range`, `ETag`; how local-disk images reach the browser (cloud providers return direct or signed URLs instead) |
+
+Paths use `/`, no leading slash, `""` is the root. Errors: `400 {error}` for a bad path, `404 {error}` when missing; non-GET returns 405.
+
+### Storage providers (same three in each language)
+
+| | Local disk | Azure Blob | AWS S3 |
+| --- | --- | --- | --- |
+| Python env | `STORAGE_PROVIDER=local LOCAL_ROOT=../sample-images` | `STORAGE_PROVIDER=azure AZURE_STORAGE_CONNECTION_STRING=… AZURE_CONTAINER=images` | `STORAGE_PROVIDER=s3 S3_BUCKET=… S3_REGION=…` (`S3_ENDPOINT_URL` for MinIO) |
+| .NET | `Storage__Provider=local Storage__LocalRoot=…` | `Storage__Provider=azure …` | `Storage__Provider=s3 …` |
+| Java | `STORAGE_PROVIDER=local STORAGE_LOCALROOT=…` | `STORAGE_PROVIDER=azure …` | `STORAGE_PROVIDER=s3 …` |
+
+Also `PAGE_SIZE`, `CORS_ORIGINS`, `ACCESS_MODE` (`public` or `signed`).
+
+Each backend has the same small structure: a **storage interface** (list, stat, open; no write methods), three implementations, a path normaliser (rejects `..`, `\`, symlink escapes), an image filter, and thin route handlers that parse input, call one service and return. Registration picks the provider from config, so a new store is a new class. `fetch`-free, clock and config injected, so each backend is unit-testable with an in-memory fake.
+
+**Samples, not products:** read-only by design; no authentication by default (marked extension points: FastAPI dependency, `.RequireAuthorization()`, Spring Security); give the storage credential read-only access (*Storage Blob Data Reader*, `s3:ListBucket` + `s3:GetObject`).
+
+Thumbnails are not part of v1: backends return original URLs (`src`) and may include `width`/`height` when cheaply known. An item may carry an optional `thumb` URL, so a later release or your own backend can add thumbnails with no contract change.
+
+## Component
+
+### Structure
+
+```
+<kanoza-image-library>
+ ├─ toolbar   breadcrumbs · search · density (S/M/L)
+ ├─ grid      <button> cells: <img loading=lazy srcset>, placeholder, focus ring
+ ├─ pager     Prev/Next, or numbered pages when totalCount is known
+ └─ viewer    modal dialog: stage (zoom/pan) · prev/next · info · download
+```
+
+### Public API
+
+```html
+<kanoza-image-library
+  source="s3"
+  endpoint="https://my-bucket.s3.eu-west-1.amazonaws.com"
+  folder="trips/2026/"
+  page-size="24" columns="auto" theme="auto" fit="cover">
+</kanoza-image-library>
+```
+
+| Attribute / property | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `items` | `(string \| ImageItem)[]` | — | Static array of URLs/objects |
+| `source` | `'s3' \| 'azure' \| 'http'` | inferred | Built-in provider by name |
+| `endpoint`, `sas-token`, `public-base-url` | string | — | Cloud/HTTP location (S3 / Azure / backend) |
+| `provider` | `ImageProvider` | — | Custom source |
+| `folder` | string | `""` | Start folder / prefix |
+| `page-size` | number | 24 | Images per page |
+| `columns` | `'auto' \| number` | `auto` | Density (`auto` = min cell width) |
+| `fit` | `'cover' \| 'contain'` | `cover` | Cell cropping |
+| `thumb-template` | string | — | e.g. `{base}/_thumbs/320/{key}.webp` when the app has pre-made thumbnails |
+| `image-types` | string | `jpg,jpeg,png,gif,webp,avif,svg` | Filter |
+| `theme` | `'light' \| 'dark' \| 'auto'` | inherit | Colour mode |
+| `hide-folders`, `hide-search`, `hide-download` | boolean | false | Opt out of parts |
+| `with-credentials`, `requestHeaders` | boolean, `(url) => headers` | — | HTTP auth |
+
+| Methods | Events |
+| --- | --- |
+| `open(id)`, `close()`, `next()`, `previous()` | `kanoza-ready`, `kanoza-select`, `kanoza-open`, `kanoza-close` |
+| `goToPage(n)`, `openFolder(path)`, `refresh()` | `kanoza-page-change`, `kanoza-folder-change` |
+| `setZoom(n)`, `rotate(deg)`, `refreshTheme()` | `kanoza-error` (`LIST_FAILED`, `LOAD_FAILED`, `EXPIRED`, `CORS`, `UNSUPPORTED_FORMAT`) |
+
+Theming is described in *Theming and rebranding* below.
+
+### Viewer
+
+`Enter`/click opens; `Esc` closes; `←/→` navigate and cross page boundaries; wheel / pinch / double-tap / `+ -` zoom; drag pans when zoomed; `0` resets; `R` rotates. Preloads neighbours only. Focus trapped in `role="dialog" aria-modal="true"`, restored to the opener on close. Honours `prefers-reduced-motion`.
+
+### Performance rules
+
+1. The grid uses `thumb`/`srcset` when an item has them, otherwise `src`.
+2. Cells reserve space from `width`/`height` (square default).
+3. `loading="lazy"`, `decoding="async"`, first row `fetchpriority="high"`.
+4. In-flight list calls abort on page or folder change.
+5. Cloud providers and the viewer are dynamic imports; a grid-only page never downloads the viewer.
+6. No images in the grid larger than needed: caveat below.
+
+> **Caveat (v1 decision: no thumbnails):** the grid downloads the original images, bounded by lazy loading and the default page size of 24. Large originals make big folders slow on mobile data. Apps that already have smaller copies can point to them with `thumb-template` or an item's `thumb`.
+
+## Theming and rebranding
+
+The component is built **on Bootstrap 5.3** and themed the way Bootstrap itself is: Sass variables for build-time customisation, CSS custom properties for run-time customisation. Rebranding never requires editing library files.
+
+### What ships
+
+| File | Purpose |
+| --- | --- |
+| `scss/_variables.scss` | Every default, each marked `!default` so users override before import (`$kz-accent`, `$kz-grid-gap`, `$kz-cell-min`, `$kz-radius`, `$kz-overlay-bg`, `$kz-viewer-controls-bg`, …). Defaults derive from Bootstrap variables (`$primary`, `$border-radius`, `$body-bg`, `$font-family-base`) so a rebranded Bootstrap rebrands the component for free. |
+| `scss/_maps.scss` | Sass maps for sizes (`$kz-densities: (sm: 120px, md: 180px, lg: 260px)`) and colour roles; merged with user maps, like Bootstrap's `$theme-colors`. |
+| `scss/_mixins.scss` | `kz-cell-variant`, `kz-density`, `kz-color-mode` helpers, reusable in custom themes. |
+| `scss/_image-library.scss` | The component rules; reads `--kz-*` custom properties, falling back to Bootstrap's `--bs-*`. |
+| `scss/_index.scss` (`@use "@kanoza/image-library/scss"`) | Sass module entry with `@forward … show` of the public variables and mixins. |
+| `dist/image-library.css` | Precompiled default theme for users without Sass (`@kanoza/image-library/image-library.css`). |
+
+Naming follows Bootstrap: component prefix `kz-`, variables `$kz-*`, CSS variables `--kz-*`, no `!important`, no ID selectors, low specificity, so apps override with plain CSS.
+
+### Three ways to rebrand
+
+1. **Sass (build time, recommended).** Override defaults when importing, and recompile with your own Bootstrap overrides in one pass:
+
+```scss
+@use "@kanoza/image-library/scss" with (
+  $kz-accent: #0f766e,
+  $kz-radius: 0.75rem,
+  $kz-grid-gap: 1rem,
+  $kz-cell-min: 200px
+);
+```
+   Or the classic Bootstrap order: set `$primary`, `$border-radius` etc., import Bootstrap's `functions`, `variables` and `maps`, then the component partials, then `bootstrap`. Bootstrap changes flow through.
+2. **CSS custom properties (run time, no rebuild).** Override on `:root`, a wrapper, or the element itself, including per-instance themes:
+
+```css
+kanoza-image-library {
+  --kz-accent: #0f766e;
+  --kz-radius: .75rem;
+  --kz-grid-gap: 1rem;
+  --kz-cell-min: 200px;
+  --kz-overlay-bg: rgb(0 0 0 / .9);
+}
+```
+3. **Bootstrap color modes.** `data-bs-theme="dark"` on any ancestor (or `theme="light|dark|auto"` on the element, which sets it) switches colours through Bootstrap's `--bs-*` variables; `$kz-enable-dark-mode` mirrors Bootstrap's `$enable-dark-mode`.
+
+### Tokens
+
+| CSS variable | Sass variable | Styles | Default |
+| --- | --- | --- | --- |
+| `--kz-accent` | `$kz-accent` | Focus ring, selected cell, active page, viewer controls | `var(--bs-primary)` |
+| `--kz-accent-contrast` | computed with `color-contrast()` | Text on accent | auto |
+| `--kz-bg`, `--kz-surface`, `--kz-text`, `--kz-muted`, `--kz-border` | `$kz-bg`, … | Surfaces, text, borders | `--bs-body-bg`, `--bs-tertiary-bg`, `--bs-body-color`, `--bs-secondary-color`, `--bs-border-color` |
+| `--kz-radius` | `$kz-radius` | Cells, buttons, viewer | `var(--bs-border-radius)` |
+| `--kz-font` | `$kz-font-family` | Text | `var(--bs-body-font-family)` |
+| `--kz-grid-gap` | `$kz-grid-gap` | Gap between cells | `.5rem` |
+| `--kz-cell-min` | `$kz-cell-min` | Minimum cell width (drives `columns="auto"`) | `180px` |
+| `--kz-cell-aspect` | `$kz-cell-aspect` | Cell ratio (`1 / 1`, `4 / 3`, …) | `1 / 1` |
+| `--kz-overlay-bg` | `$kz-overlay-bg` | Viewer backdrop | `rgb(0 0 0 / .85)` |
+| `--kz-hover-scale`, `--kz-transition` | `$kz-hover-scale`, `$kz-transition` | Cell hover effect and motion (disabled by `prefers-reduced-motion`) | `1.02`, `.15s ease` |
+
+### Structure and styling hooks
+
+- Stable BEM-style class names (`.kz-grid`, `.kz-cell`, `.kz-cell__img`, `.kz-pager`, `.kz-viewer`, `.kz-viewer__stage`, `.kz-viewer__toolbar`) are **public API**; changing them is a breaking change.
+- Bootstrap utility classes are used where possible, so users can restyle with Bootstrap utilities or their own CSS.
+- Optional render slots/templates for cells, empty state, toolbar and viewer info (`<template slot="cell">` in plain JS, `cellTemplate` in React/Vue/Angular), so layout rebranding does not require forking.
+- Icons use Bootstrap Icons (peer dependency) by class name; users may swap the icon set through `--kz-icon-*` content tokens or the `icons` property.
+
+### Peer dependencies
+
+`bootstrap ^5.3` and `bootstrap-icons` are peer dependencies, as in `kanoza-file-explorer`; the host controls their versions. `sass` is needed only by users who choose the Sass route.
+
+## Security
+
+- No secrets in the component; only public or time-limited URLs (SAS, presigned).
+- URL schemes allowlisted: `http`, `https`, `blob`, `data:image/*`.
+- SVG only via `<img>`, never inlined; scripts do not run.
+- XML responses parsed with `DOMParser` (no entity expansion issues) and values treated as text; titles rendered with text bindings, never `innerHTML`.
+- Signed URLs refreshed ~60 s before `expiresAt` through `provider.refresh(id)`.
+- Dependencies: `lit` only at runtime.
+
+## Cloud setup the app owner must do (documented, not built)
+
+| | S3 | Azure Blob |
+| --- | --- | --- |
+| Listing access | Public `ListBucket`, or presigned list URL from your backend | Public container (list level), or container SAS with `sp=rl` |
+| CORS | `GET, HEAD` from site origin; expose `ETag` | `GET, HEAD` from site origin |
+| Content-Type | Correct image types on upload | Same |
+| Cache | `Cache-Control: public, max-age=31536000, immutable` on thumbnails | Same |
+
+## Testing
+
+| Level | What | Tools |
+| --- | --- | --- |
+| Unit | Providers (static, S3 XML, Azure XML, HTTP), paging, filter, URL allowlist, viewer maths | Vitest, fakes for `fetch` and clock (injected) |
+| Provider contract | One shared suite run against every provider using fixtures | Vitest |
+| Component | Rendering, events, keyboard, focus trap, SSR-safe import | Vitest + happy-dom |
+| E2E | Grid → viewer → paging, per source, against a static fixture server + mock S3/Azure XML endpoints; axe | Playwright |
+| Budget | Gzip size per entry point | `check-size` script in CI |
+
+SOLID in practice: `fetch`, `Clock` and object-URL creation are injected into providers; the controller depends on `ImageProvider` only; the element renders and delegates, with no source-specific `if` chains (providers register by name).
+
+## Risks and open questions
+
+| Item | Note |
+| --- | --- |
+| Originals in the grid | v1 ships without thumbnails (decision). Mitigated by lazy loading, page size 24, optional `thumb`/`thumb-template`; revisit in v1.1. |
+| Three backends to maintain | Contract tests are shared: one language-neutral fixture set (`backend/contract-fixtures`) that all three suites and the component's HTTP tests replay, so drift is caught in CI. |
+| CORS / public listing | S3 and Azure listing needs public list access or a pre-signed list URL; many teams will not allow public listing, so they will use `HttpImageProvider`. |
+| HEIC/TIFF/RAW | Not displayable in most browsers; shows a fallback and download. |
+| Package scope | `@kanoza/image-library` (confirmed); fix "kinora" in the README. |
