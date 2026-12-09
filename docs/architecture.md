@@ -108,6 +108,9 @@ interface ImageItem {
   alt?: string;
   sizeBytes?: number;
   takenAt?: string;
+  modifiedAt?: string;
+  contentType?: string;
+  metadata?: Record<string, string>;  // extra labelled fields from the provider (e.g. Azure access tier, S3 storage class, EXIF)
   expiresAt?: string | null;  // for signed URLs
 }
 
@@ -178,7 +181,7 @@ Each backend has the same small structure: a **storage interface** (list, stat, 
 
 **Samples, not products:** read-only by design; no authentication by default (marked extension points: FastAPI dependency, `.RequireAuthorization()`, Spring Security); give the storage credential read-only access (*Storage Blob Data Reader*, `s3:ListBucket` + `s3:GetObject`).
 
-Thumbnails are not part of v1: backends return original URLs (`src`) and may include `width`/`height` when cheaply known. An item may carry an optional `thumb` URL, so a later release or your own backend can add thumbnails with no contract change.
+Each backend fills `ImageItem` with name, path, size, modified date and content type, plus provider extras in `metadata` (Azure access tier and ETag, S3 storage class and ETag, local file times); image dimensions and EXIF are not computed server-side (no image libraries), so the component reads them in the browser. Thumbnails are not part of v1: backends return original URLs (`src`) and may include `width`/`height` when cheaply known. An item may carry an optional `thumb` URL, so a later release or your own backend can add thumbnails with no contract change.
 
 ## Component
 
@@ -189,7 +192,7 @@ Thumbnails are not part of v1: backends return original URLs (`src`) and may inc
  ├─ toolbar   breadcrumbs · search · density (S/M/L)
  ├─ grid      <button> cells: <img loading=lazy srcset>, placeholder, focus ring
  ├─ pager     Prev/Next, or numbered pages when totalCount is known
- └─ viewer    modal dialog: toolbar (zoom −/+, fit, rotate ⟲/⟳, play/pause, download, close) · stage (zoom/pan) · prev/next · counter · info
+ └─ viewer    modal dialog: toolbar (zoom −/+, fit, rotate ⟲/⟳, play/pause, info, download, close) · stage (zoom/pan) · prev/next · counter "3 of 24" · optional right metadata panel
 ```
 
 ### Public API
@@ -221,7 +224,12 @@ Thumbnails are not part of v1: backends return original URLs (`src`) and may inc
 | `slideshow-loop` | boolean | `true` | Wrap to the first image after the last |
 | `slideshow-autostart` | boolean | `false` | Start playing when the viewer opens |
 | `zoom-min`, `zoom-max`, `zoom-step` | number | `1`, `8`, `0.25` | Zoom limits and step |
-| `hide-viewer-tools` | string | — | Comma list of tools to hide: `zoom,rotate,play,download,fit` |
+| `hide-viewer-tools` | string | — | Comma list of tools to hide: `zoom,rotate,play,download,fit,info` |
+| `show-metadata` | boolean | `false` | Open the viewer with the right-hand metadata panel visible (users can still toggle it) |
+| `hide-metadata` | boolean | `false` | Remove the metadata panel and its button entirely |
+| `metadata-fields` | string | `name,format,size,dimensions,modified,path` | Ordered fields to show; add `taken,camera,exif,custom` |
+| `metadata-position` | `'right' \| 'bottom'` | `right` | Bottom sheet is used automatically on narrow screens |
+| `show-count` | boolean | `true` | Show the image counters (grid and viewer) |
 | `with-credentials`, `requestHeaders` | boolean, `(url) => headers` | — | HTTP auth |
 
 | Methods | Events |
@@ -244,8 +252,21 @@ Theming is described in *Theming and rebranding* below.
 | **Pan** | Drag (mouse/touch) or arrow keys when zoomed (`Shift`+arrows for larger steps); clamped so the image cannot leave the stage. |
 | **Rotate** | Rotate left / right in 90° steps (`[` / `]` or `L` / `R`); animated, per-image state reset on navigation (optionally kept with `keep-transform`). Display-only; never alters the file. |
 | **Auto-play next image (slideshow)** | Play/Pause button or `Space` / `P`. Advances every `slideshow-interval` ms, crossing page boundaries by loading the next page, wraps if `slideshow-loop`. A progress ring shows time to the next image. Pauses on user interaction (zoom, pan, manual navigation, hover/focus on controls), when the tab is hidden, and when the image is still loading; waits for the next image to load before the countdown starts. Respects `prefers-reduced-motion` (no cross-fade; still advances). Optional fullscreen via `F`. |
-| **Navigation** | Prev/next buttons, `←` / `→` (when not zoomed), `Home` / `End`, swipe; counter "3 / 24"; neighbours preloaded, others released. |
-| **Other** | Download button, info panel (name, size, dimensions, date), `Esc` closes. |
+| **Position and counts** | The viewer toolbar always shows **where you are**: "Image 3 of 24" (title attribute and `aria-label` carry the file name too). The grid header shows the range and total: "Showing 1–24 of 137 images". When the total is not known (S3/Azure cursor paging, no index), it reads "Image 3 of 24+" and "Showing 1–24", and becomes exact once the last page is reached; folders also show their image count when the provider supplies it. Counts update with search/filter, and the position is announced to screen readers on every change. |
+| **Navigation** | Prev/next buttons, `←` / `→` (when not zoomed), `Home` / `End`, swipe; neighbours preloaded, others released. |
+| **Metadata panel** | Optional right-hand panel, see below. |
+| **Other** | Download button, `Esc` closes. |
+
+**Metadata preview panel (optional).** Enabled with `show-metadata` (open by default) or toggled by the info button / `I` (removed with `hide-metadata`). It sits on the right of the stage; below 768 px it becomes a bottom sheet. The stage resizes so the image is never covered; the open/closed state is remembered for the session (`sessionStorage`).
+
+| Group | Fields | Where they come from |
+| --- | --- | --- |
+| General | Name, path, format / content type, file size, modified date | Provider (`ImageItem`); every source supplies at least name and path |
+| Image | Dimensions (width × height), megapixels, aspect ratio, orientation | `width` / `height` if given, otherwise read from the loaded image (`naturalWidth/Height`) |
+| Capture (optional) | Date taken, camera, lens, exposure, ISO, GPS | `metadata`/`takenAt` from the provider, or the **optional lazy EXIF reader** (`@kanoza/image-library/exif`, JPEG/TIFF headers via a ranged request, loaded only when the panel is open and `exif` is in `metadata-fields`) |
+| Provider extras | Azure access tier and ETag, S3 storage class, custom keys | `metadata` map |
+
+Behaviour: fields without a value are hidden, not shown as "—"; long values wrap or truncate with a title; dates use `Intl.DateTimeFormat` and sizes `Intl.NumberFormat` in the page locale; values are copyable (button per row); location is shown as text with an optional link only if the app opts in. Metadata is rendered as text (never as HTML). Custom rows or the whole panel can be replaced with the `metadataTemplate` slot/prop. The panel is a labelled `<aside role="complementary">` (`aria-label="Image details"`), is reachable by `Tab` right after the toolbar, uses a description list (`<dl>`), and changes of image update it in place with the polite live region announcing only the image change (not every field). GPS and EXIF are never fetched unless requested.
 
 **Keyboard and accessibility (WCAG 2.2 AA target):**
 
@@ -269,7 +290,7 @@ Theming is described in *Theming and rebranding* below.
 | `0` | Fit and reset | `1` | Actual size (100%) |
 | `[` / `L` | Rotate left | `]` / `R` | Rotate right |
 | `F` | Fullscreen | `D` | Download |
-| `I` | Toggle info panel | `?` | Show shortcut help |
+| `I` | Toggle metadata panel | `?` | Show shortcut help |
 
 Shortcuts are ignored while typing in a field, use no browser-reserved combinations, and a `?` overlay lists them. Key bindings live in one table (data, not branches) so apps can remap them through the `keymap` property.
 
@@ -377,7 +398,7 @@ kanoza-image-library {
 
 | Level | What | Tools |
 | --- | --- | --- |
-| Unit | Providers (static, S3 XML, Azure XML, HTTP), paging, filter, URL allowlist, viewer maths | Vitest, fakes for `fetch` and clock (injected) |
+| Unit | Counter text (exact / unknown total / filtered), metadata field mapping and formatting, EXIF parsing, providers (static, S3 XML, Azure XML, HTTP), paging, filter, URL allowlist, viewer maths | Vitest, fakes for `fetch` and clock (injected) |
 | Provider contract | One shared suite run against every provider using fixtures | Vitest |
 | Component | Rendering, events, keyboard map, focus trap and restore, slideshow (fake timers: tick, pause on interaction, loop, page crossing), SSR-safe import | Vitest + happy-dom |
 | E2E | Grid → viewer → paging, per source, against a static fixture server + mock S3/Azure XML endpoints; axe | Playwright |
