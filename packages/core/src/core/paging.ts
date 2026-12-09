@@ -37,3 +37,25 @@ export function countText({ page, pageSize, shown, totalCount, hasMore }: CountI
   if (totalCount !== undefined) return `Showing ${from}–${to} of ${totalCount} ${totalCount === 1 ? 'image' : 'images'}`;
   return hasMore ? `Showing ${from}–${to}+` : `Showing ${from}–${to}`;
 }
+
+export interface PositionInput {
+  /** Index within the current page, from 0. */
+  index: number;
+  page: number;
+  pageSize: number;
+  /** Images on the current page. */
+  shown: number;
+  totalCount?: number | undefined;
+  hasMore: boolean;
+}
+
+/**
+ * "Image 3 of 137". When the source cannot give a total the number is what is loaded so far,
+ * marked with "+" while more pages exist ("Image 3 of 24+") and exact on the last page.
+ */
+export function positionText({ index, page, pageSize, shown, totalCount, hasMore }: PositionInput): string {
+  const before = (page - 1) * pageSize;
+  const position = before + index + 1;
+  if (totalCount !== undefined) return `Image ${position} of ${totalCount}`;
+  return `Image ${position} of ${before + shown}${hasMore ? '+' : ''}`;
+}

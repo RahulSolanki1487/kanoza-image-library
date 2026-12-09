@@ -6,7 +6,8 @@
   "type": "module",
   "sideEffects": [
     "./dist/define.js",
-    "./dist/image-library.css"
+    "./dist/image-library.css",
+    "./dist/viewer/kanoza-image-viewer.js"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -20,7 +21,11 @@
       "import": "./dist/define.js"
     },
     "./image-library.css": "./dist/image-library.css",
-    "./scss": "./scss/_index.scss"
+    "./scss": "./scss/_index.scss",
+    "./exif": {
+      "types": "./dist/viewer/exif.d.ts",
+      "import": "./dist/viewer/exif.js"
+    }
   },
   "files": [
     "dist",
@@ -45,6 +50,7 @@
     "lit": "^3.3.3"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "sass": "^1.109.0"
   }
 }

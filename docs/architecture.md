@@ -56,7 +56,7 @@ The component never holds long-lived secrets. Direct S3/Azure modes accept only 
 | Grid | CSS grid, `aspect-ratio` cells, `loading="lazy"`, placeholder | No layout shift, no layout library. |
 | Viewer | Own small lightbox: zoom in/out, rotate, slideshow (auto-play next image), pan, swipe, full keyboard control | Not Bootstrap-themed otherwise; avoids 20–60 KB libraries. |
 | UI | **Bootstrap 5.3 is the design system.** Markup uses Bootstrap components and utilities (`btn`, `btn-group`, `breadcrumb`, `pagination`, `form-control`, `modal`-style dialog, `spinner-border`, `alert`, `ratio`, `visually-hidden`); light DOM so the host's Bootstrap CSS applies. Styling follows the Bootstrap **SCSS theming standard** (see *Theming and rebranding*). | One familiar system; users rebrand the same way they rebrand Bootstrap. |
-| Size budget | Core ≤ 15 KB gzip excluding `lit`; cloud providers lazy-loaded and ≤ 2 KB each | "Lightweight" is a CI-enforced requirement. |
+| Size budget | Grid ≤ 15 KB and lazy-loaded viewer ≤ 12 KB (minified + gzip, excluding `lit`); cloud providers lazy-loaded and ≤ 2 KB each | "Lightweight" is a CI-enforced requirement. |
 | License | Apache-2.0 | Same as the player. |
 
 ## Architecture
@@ -380,8 +380,8 @@ kanoza-image-library {
 | `cell` | `.kz-cell` | `--kz-cell-bg`, `--kz-cell-border-color`, `--kz-cell-border-width`, `--kz-cell-radius`, `--kz-cell-shadow`, `--kz-cell-hover-border-color`, `--kz-cell-selected-border-color`, `--kz-cell-focus-ring-color`, `--kz-cell-focus-ring-width` |
 | `pager` | `.kz-pager` | `--kz-pager-bg`, `--kz-pager-color`, `--kz-pager-border-color`, `--kz-pager-active-bg`, `--kz-pager-active-color`, `--kz-pager-disabled-color` |
 | `overlay` | `.kz-viewer` | `--kz-overlay-bg`, `--kz-viewer-blur` |
-| `viewer-bar` | `.kz-viewer__toolbar` | `--kz-viewer-bar-bg`, `--kz-viewer-bar-border-color`, `--kz-viewer-bar-color` |
-| `tool` | `.kz-tool` | `--kz-tool-bg`, `--kz-tool-color`, `--kz-tool-border-color`, `--kz-tool-hover-bg`, `--kz-tool-active-bg`, `--kz-tool-pressed-bg`, `--kz-tool-radius` |
+| `viewer-bar` | `.kz-viewer__bar` | `--kz-viewer-bar-bg`, `--kz-viewer-bar-border-color`, `--kz-viewer-bar-color` |
+| `viewer-tool` | `.kz-viewer__tool` | `--kz-viewer-tool-bg`, `--kz-viewer-tool-color`, `--kz-viewer-tool-border-color`, `--kz-viewer-tool-hover-bg`, `--kz-viewer-tool-pressed-bg`, `--kz-viewer-tool-pressed-color`, `--kz-viewer-tool-radius` |
 | `stage` | `.kz-viewer__stage` | `--kz-stage-bg`, `--kz-stage-image-radius`, `--kz-stage-image-shadow`, `--kz-stage-image-border-color` |
 | `nav` | `.kz-viewer__nav` | `--kz-nav-bg`, `--kz-nav-color`, `--kz-nav-border-color`, `--kz-nav-hover-bg` |
 | `progress` | `.kz-viewer__progress` | `--kz-progress-bg`, `--kz-progress-fill` |
@@ -397,13 +397,13 @@ Examples:
 /* One part */
 kanoza-image-library { --kz-cell-border-color: #0f766e; --kz-cell-border-width: 2px; --kz-cell-radius: 12px; }
 /* Viewer only */
-kanoza-image-library { --kz-overlay-bg: #000; --kz-panel-bg: #fff; --kz-panel-color: #212529; --kz-tool-pressed-bg: #0f766e; }
+kanoza-image-library { --kz-overlay-bg: #000; --kz-panel-bg: #fff; --kz-panel-color: #212529; --kz-viewer-tool-pressed-bg: #0f766e; }
 ```
 ```scss
 @use "@kanoza/image-library/scss" with (
   $kz-cell-border-color: #0f766e,
   $kz-panel-bg: #fff,
-  $kz-tool-radius: 999px
+  $kz-viewer-tool-radius: 999px
 );
 ```
 

@@ -86,5 +86,44 @@ $kz-state-error-border-color: null !default;
 $kz-state-error-color: null !default;
 $kz-skeleton-cell-bg: null !default;
 
+// --- Viewer (lightbox) tokens: dark by default, independent of the page theme ----------------
+$kz-overlay-bg: rgb(16 18 21 / 0.96) !default;
+$kz-viewer-bar-bg: #16191d !default;
+$kz-viewer-bar-border-color: #2b3035 !default;
+$kz-viewer-bar-color: #f8f9fa !default;
+$kz-viewer-muted-color: #adb5bd !default;
+$kz-viewer-focus-ring-color: #6ea8fe !default;
+$kz-viewer-tool-bg: transparent !default;
+$kz-viewer-tool-color: #f8f9fa !default;
+$kz-viewer-tool-border-color: transparent !default;
+$kz-viewer-tool-hover-bg: rgb(255 255 255 / 0.1) !default;
+$kz-viewer-tool-pressed-bg: null !default; // falls back to the accent
+$kz-viewer-tool-pressed-color: null !default; // falls back to the accent contrast
+$kz-viewer-tool-radius: 0.5rem !default;
+$kz-stage-bg: transparent !default;
+$kz-stage-image-radius: 6px !default;
+$kz-stage-image-shadow: 0 12px 40px rgb(0 0 0 / 0.5) !default;
+$kz-nav-bg: rgb(22 25 29 / 0.85) !default;
+$kz-nav-color: #f8f9fa !default;
+$kz-nav-border-color: #495057 !default;
+$kz-nav-hover-bg: #16191d !default;
+$kz-progress-bg: #2b3035 !default;
+$kz-progress-fill: #6ea8fe !default;
+$kz-panel-bg: #1a1d21 !default;
+$kz-panel-color: #f8f9fa !default;
+$kz-panel-border-color: #2b3035 !default;
+$kz-panel-width: 340px !default;
+$kz-panel-padding: 1rem 1.25rem !default;
+$kz-panel-label-color: #adb5bd !default;
+$kz-panel-value-color: #f8f9fa !default;
+$kz-panel-row-border-color: #2b3035 !default;
+$kz-panel-heading-color: #6ea8fe !default;
+$kz-badge-bg: rgb(22 25 29 / 0.85) !default;
+$kz-badge-color: #dee2e6 !default;
+$kz-badge-border-color: #2b3035 !default;
+$kz-kbd-bg: #101215 !default;
+$kz-kbd-color: #f8f9fa !default;
+$kz-kbd-border-color: #495057 !default;
+
 // Density presets: minimum cell width per `data-density` value.
 $kz-densities: (sm: 120px, md: 180px, lg: 260px) !default;

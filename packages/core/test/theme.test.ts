@@ -11,18 +11,29 @@ function compile(source: string): string {
 
 const base = compile(`@use 'index';`);
 
-/** [property, value] pairs of every declaration, with var(...) expressions removed from the value. */
+/** Removes every var(...) expression, including nested parentheses such as var(--x, rgb(0 0 0 / .5)). */
+function stripVars(value: string): string {
+  let out = '';
+  for (let i = 0; i < value.length; ) {
+    if (value.startsWith('var(', i)) {
+      let depth = 0;
+      i += 3; // skip "var", so the loop starts on its opening parenthesis
+      do {
+        if (value[i] === '(') depth++;
+        else if (value[i] === ')') depth--;
+        i++;
+      } while (depth > 0 && i < value.length);
+    } else out += value[i++];
+  }
+  return out;
+}
+
+/** [property, raw value, value without var(...)] for every declaration. */
 function declarations(css: string): Array<[string, string, string]> {
   const out: Array<[string, string, string]> = [];
   for (const match of css.matchAll(/([a-z-]+):\s*([^;{}]+);/g)) {
     const [, property = '', raw = ''] = match;
-    let stripped = raw;
-    let previous = '';
-    while (previous !== stripped) {
-      previous = stripped;
-      stripped = stripped.replace(/var\([^()]*\)/g, '');
-    }
-    out.push([property, raw, stripped]);
+    out.push([property, raw, stripVars(raw)]);
   }
   return out;
 }
