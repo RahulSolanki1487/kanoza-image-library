@@ -1,6 +1,6 @@
 {
   "name": "@kanoza/image-library-angular",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Angular standalone component for @kanoza/image-library.",
   "license": "Apache-2.0",
   "scripts": {

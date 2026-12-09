@@ -1,6 +1,6 @@
 {
   "name": "@kanoza/image-library",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Lightweight image gallery and viewer web component with Azure Blob, AWS S3 and HTTP sources.",
   "license": "Apache-2.0",
   "type": "module",

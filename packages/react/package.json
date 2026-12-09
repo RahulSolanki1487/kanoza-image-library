@@ -1,6 +1,6 @@
 {
   "name": "@kanoza/image-library-react",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "React wrapper for @kanoza/image-library.",
   "license": "Apache-2.0",
   "type": "module",
