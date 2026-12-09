@@ -8,7 +8,7 @@ async function mount(props: Partial<KanozaImageLibrary> = {}): Promise<KanozaIma
   const el = document.createElement('kanoza-image-library');
   Object.assign(el, { items: urls, ...props });
   document.body.append(el);
-  await vi.waitFor(() => expect(el.querySelector('.kz-grid, .kz-state')).not.toBeNull());
+  await vi.waitFor(() => expect(el.querySelector('.kz-grid, .kz-state, kanoza-image-viewer')).not.toBeNull());
   await el.updateComplete;
   return el;
 }
@@ -163,5 +163,44 @@ describe('<kanoza-image-library>', () => {
   it('translates text through labels', async () => {
     const el = await mount({ labels: { search: 'Rechercher' } });
     expect(el.querySelector('.kz-search')?.getAttribute('aria-label')).toBe('Rechercher');
+  });
+
+  describe('layout="carousel"', () => {
+    const viewer = (el: Element): HTMLElement | null => el.querySelector('kanoza-image-viewer');
+
+    it('shows the carousel on the page instead of the grid', async () => {
+      const el = await mount({ layout: 'carousel' });
+      await vi.waitFor(() => expect(el.querySelector('dialog[data-inline]')).not.toBeNull());
+      expect(el.querySelector('.kz-grid')).toBeNull();
+      const dialog = el.querySelector('dialog') as HTMLDialogElement;
+      expect(dialog.open).toBe(true);
+      expect(dialog.dataset.layout).toBe('carousel');
+      expect(el.querySelectorAll('.kz-strip__thumb')).toHaveLength(24);
+      expect(el.querySelector('[data-tool="close"]')).toBeNull();
+    });
+
+    it('stays open on Escape and on close()', async () => {
+      const el = await mount({ layout: 'carousel' });
+      await vi.waitFor(() => expect(el.querySelector('dialog[data-inline]')).not.toBeNull());
+      el.querySelector('dialog')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      el.close();
+      await el.updateComplete;
+      expect((el.querySelector('dialog') as HTMLDialogElement).open).toBe(true);
+    });
+
+    it('starts on the first image of the next page', async () => {
+      const el = await mount({ layout: 'carousel' });
+      await vi.waitFor(() => expect(viewer(el)).not.toBeNull());
+      await el.goToPage(2);
+      await vi.waitFor(() => expect(el.querySelector('.kz-viewer__title')?.textContent).toBe('img-25'));
+    });
+
+    it('switches back to the grid', async () => {
+      const el = await mount({ layout: 'carousel' });
+      await vi.waitFor(() => expect(viewer(el)).not.toBeNull());
+      el.layout = 'grid';
+      await vi.waitFor(() => expect(cells(el)).toHaveLength(24));
+      expect(viewer(el)).toBeNull();
+    });
   });
 });

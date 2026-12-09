@@ -12,7 +12,7 @@ A lightweight image gallery and viewer web component for **Angular, React and Vu
 | --- | --- |
 | ![The viewer](docs/screenshots/viewer.png) | ![The viewer with the details panel open](docs/screenshots/viewer-details.png) |
 
-**Carousel layout** (`viewer-layout="carousel"`): one big image, a scrolling thumbnail strip, details on the right.
+**Carousel layout** (`viewer-layout="carousel"`): one big image, a scrolling thumbnail strip, details on the right. Set `layout="carousel"` to show it on the page itself instead of in a popup.
 
 ![The carousel viewer layout](docs/screenshots/viewer-carousel.png)
 

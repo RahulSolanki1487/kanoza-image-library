@@ -2,8 +2,18 @@ import { BACKENDS, MOCK_ORIGIN, MOCK_SAS } from './backends.js';
 
 export type SourceId = 'array' | 's3' | 'azure' | 'http';
 export type ThemeId = 'default' | 'brand' | 'dark';
-export type LayoutId = 'default' | 'carousel';
-export const LAYOUT_LABELS: Readonly<Record<LayoutId, string>> = { default: 'Viewer: classic', carousel: 'Viewer: carousel' };
+/** `default`: grid + classic viewer popup; `viewer-carousel`: grid + carousel viewer popup; `carousel`: the page itself is the carousel. */
+export type LayoutId = 'default' | 'viewer-carousel' | 'carousel';
+export const LAYOUT_LABELS: Readonly<Record<LayoutId, string>> = {
+  default: 'Grid, classic viewer',
+  'viewer-carousel': 'Grid, carousel viewer',
+  carousel: 'Carousel on the page',
+};
+
+/** The element's `layout` and `viewerLayout` for a demo layout choice. */
+export function layoutProps(id: LayoutId): { layout: 'grid' | 'carousel'; viewerLayout: 'default' | 'carousel' } {
+  return { layout: id === 'carousel' ? 'carousel' : 'grid', viewerLayout: id === 'viewer-carousel' ? 'carousel' : 'default' };
+}
 
 export const SOURCE_LABELS: Readonly<Record<SourceId, string>> = {
   array: 'URL array',
@@ -32,9 +42,11 @@ export interface DemoOptions {
 
 const isSource = (value: string | null): value is SourceId => value === 'array' || value === 's3' || value === 'azure' || value === 'http';
 
+const readLayout = (value: string | null): LayoutId => (value === 'carousel' || value === 'viewer-carousel' ? value : 'default');
+
 /**
  * Reads the page's query string. `?api=URL` picks an HTTP backend, `?mode=dark` the dark theme,
- * `?theme=brand` the brand theme, `?source=`, `?layout=carousel`, `?metadata=1` and `?open=N` as documented in docs/GETTING-STARTED.md.
+ * `?theme=brand` the brand theme, `?source=`, `?layout=carousel|viewer-carousel`, `?metadata=1` and `?open=N` as documented in docs/GETTING-STARTED.md.
  */
 export function readOptions(search: string): DemoOptions {
   const params = new URLSearchParams(search);
@@ -48,7 +60,7 @@ export function readOptions(search: string): DemoOptions {
     customUrl: api,
     theme,
     metadata: params.get('metadata') === '1',
-    layout: params.get('layout') === 'carousel' ? 'carousel' : 'default',
+    layout: readLayout(params.get('layout')),
     open: Number(params.get('open')) || 0,
   };
 }

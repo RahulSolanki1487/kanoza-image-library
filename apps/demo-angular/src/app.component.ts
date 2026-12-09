@@ -10,6 +10,7 @@ import {
   demoImages,
   readOptions,
   sourceProps,
+  layoutProps,
   type LayoutId,
   type SourceId,
   type ThemeId,
@@ -41,7 +42,7 @@ const initial = readOptions(window.location.search);
               [ngModel]="customUrl()" (ngModelChange)="customUrl.set($event)" />
           }
         }
-        <select class="form-select form-select-sm w-auto" aria-label="Viewer layout" [ngModel]="layout()" (ngModelChange)="layout.set($event)">
+        <select class="form-select form-select-sm w-auto" aria-label="Layout" [ngModel]="layout()" (ngModelChange)="layout.set($event)">
           @for (key of layouts; track key) { <option [value]="key">{{ layoutLabels[key] }}</option> }
         </select>
         <div class="form-check form-switch m-0">
@@ -64,7 +65,8 @@ const initial = readOptions(window.location.search);
             [sasToken]="props().sasToken"
             [pageSize]="12"
             [showMetadata]="metadata()"
-            [viewerLayout]="layout()"
+            [layout]="layoutOf().layout"
+            [viewerLayout]="layoutOf().viewerLayout"
             [slideshowInterval]="3000"
             (kanozaReady)="onReady($event)"
             (kanozaSelect)="selected.set($event.detail.item.title ?? $event.detail.item.id)"
@@ -91,6 +93,7 @@ export class AppComponent {
   readonly theme = signal<ThemeId>(initial.theme);
   readonly metadata = signal(initial.metadata);
   readonly layout = signal<LayoutId>(initial.layout);
+  readonly layoutOf = computed(() => layoutProps(this.layout()));
   readonly selected = signal('Nothing selected yet');
   readonly error = signal('');
 

@@ -44,6 +44,16 @@
   outline-offset: 2px;
 }
 
+// --- On the page (layout="carousel"): the same viewer, in flow instead of full screen ---------------
+.kz-root .kz-viewer[data-inline] {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: clamp(30rem, 78vh, 54rem);
+  border: 1px solid v('viewer-bar-border-color', $kz-viewer-bar-border-color);
+  border-radius: v('viewer-tool-radius', $kz-viewer-tool-radius);
+}
+
 // --- Top bar ----------------------------------------------------------------------------------
 .kz-root .kz-viewer__bar {
   flex: none;
