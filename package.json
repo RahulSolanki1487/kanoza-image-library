@@ -1,0 +1,34 @@
+{
+  "name": "kanoza-image-library",
+  "private": true,
+  "description": "Kanoza image library: a lightweight image gallery and viewer web component for Angular, React and Vue.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RahulSolanki1487/kanoza-image-library.git"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @kanoza/image-library",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "test": "npm test --workspaces --if-present",
+    "size": "npm run size -w @kanoza/image-library",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "npm run build && changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.29.0",
+    "eslint": "^9.0.0",
+    "happy-dom": "^20.0.0",
+    "typescript": "~5.9.2",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
