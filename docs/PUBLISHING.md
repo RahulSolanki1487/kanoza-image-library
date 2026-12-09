@@ -25,7 +25,26 @@ npm run changeset      # pick packages, choose major/minor/patch, write a one-li
 
 Commit the generated file in `.changeset/`.
 
-## Releasing
+## Releasing from GitHub Actions (recommended)
+
+`.github/workflows/release.yml` is manual only (*Actions*, *Release*, *Run workflow*, on `main`). It builds, type-checks, tests and checks bundle sizes first, then:
+
+1. With changesets pending, it opens or updates a pull request called **chore: version packages** (version bumps, changelogs, internal ranges). Review and merge it.
+2. Run *Release* again. With nothing pending it publishes every package whose version is not on npm yet, with npm provenance.
+
+One-time setup on GitHub and npm (needs the `@kanoza` scope owner):
+
+1. **Make the repository public.** npm only issues provenance for public repositories; while it is private the publish step fails. (Alternatively remove `NPM_CONFIG_PROVENANCE` from the workflow.)
+2. Turn on two-factor authentication for your npm account and organization.
+3. Create a granular npm access token with **Read and write** on the `@kanoza` scope (allow it to bypass 2FA for publishing, since a workflow cannot type a code) and save it as the repository secret `NPM_TOKEN` (*Settings*, *Secrets and variables*, *Actions*).
+4. *Settings*, *Actions*, *General*, *Workflow permissions*: *Read and write permissions* and tick *Allow GitHub Actions to create and approve pull requests*.
+
+`main` is protected, so the version PR needs the CI checks like any other PR. PRs opened with the default workflow token do not trigger CI; if the checks never start on it, close and reopen the PR (or push to its branch) to trigger them.
+
+If a run says success but `npm view` returns 404, npm may be holding the version as a staged release: approve it on the package page as an organization owner, and do not re-run meanwhile.
+
+## Releasing by hand
+
 
 From an up-to-date `main` with CI green:
 
@@ -58,7 +77,3 @@ The first release is a major changeset (`.changeset/v1.md`) that moves all four 
 - [ ] The README screenshots are current (`npm run screenshots`).
 - [ ] `npm pack --dry-run` lists only `dist/` (and `scss/` for the core package), plus `README.md`, `LICENSE` and `package.json`. Each package folder holds a copy of the root `LICENSE`; update all copies together if it ever changes.
 - [ ] You are logged in to npm with rights to the `@kanoza` scope.
-
-## Automating it later
-
-A GitHub Actions workflow using `changesets/action` can open a "Version Packages" pull request and publish on merge. It needs an `NPM_TOKEN` repository secret, so it is not enabled by default; add it when you are ready to give CI that access.
