@@ -54,7 +54,7 @@ The component never holds long-lived secrets. Direct S3/Azure modes accept only 
 | Thumbnails | **None in v1.** The grid shows the `thumb` URL when an item has one (optional field, `thumb-template` pattern), otherwise `src` scaled by CSS. Nothing generates thumbnails. | Decided: keeps the component and the three backends small. Thumbnail generation can be added later without changing the contract. |
 | Paging | Client-side paging over a cursor; numbered pages when the total is known | S3/Azure return no total; static arrays and the local-disk backend do. |
 | Grid | CSS grid, `aspect-ratio` cells, `loading="lazy"`, placeholder | No layout shift, no layout library. |
-| Viewer | Own small lightbox (zoom, pan, rotate, keyboard, swipe) | Not Bootstrap-themed otherwise; avoids 20–60 KB libraries. |
+| Viewer | Own small lightbox: zoom in/out, rotate, slideshow (auto-play next image), pan, swipe, full keyboard control | Not Bootstrap-themed otherwise; avoids 20–60 KB libraries. |
 | UI | **Bootstrap 5.3 is the design system.** Markup uses Bootstrap components and utilities (`btn`, `btn-group`, `breadcrumb`, `pagination`, `form-control`, `modal`-style dialog, `spinner-border`, `alert`, `ratio`, `visually-hidden`); light DOM so the host's Bootstrap CSS applies. Styling follows the Bootstrap **SCSS theming standard** (see *Theming and rebranding*). | One familiar system; users rebrand the same way they rebrand Bootstrap. |
 | Size budget | Core ≤ 15 KB gzip excluding `lit`; cloud providers lazy-loaded and ≤ 2 KB each | "Lightweight" is a CI-enforced requirement. |
 | License | Apache-2.0 | Same as the player. |
@@ -189,7 +189,7 @@ Thumbnails are not part of v1: backends return original URLs (`src`) and may inc
  ├─ toolbar   breadcrumbs · search · density (S/M/L)
  ├─ grid      <button> cells: <img loading=lazy srcset>, placeholder, focus ring
  ├─ pager     Prev/Next, or numbered pages when totalCount is known
- └─ viewer    modal dialog: stage (zoom/pan) · prev/next · info · download
+ └─ viewer    modal dialog: toolbar (zoom −/+, fit, rotate ⟲/⟳, play/pause, download, close) · stage (zoom/pan) · prev/next · counter · info
 ```
 
 ### Public API
@@ -217,19 +217,63 @@ Thumbnails are not part of v1: backends return original URLs (`src`) and may inc
 | `image-types` | string | `jpg,jpeg,png,gif,webp,avif,svg` | Filter |
 | `theme` | `'light' \| 'dark' \| 'auto'` | inherit | Colour mode |
 | `hide-folders`, `hide-search`, `hide-download` | boolean | false | Opt out of parts |
+| `slideshow-interval` | number (ms) | `4000` | Delay per image while playing (min 1000) |
+| `slideshow-loop` | boolean | `true` | Wrap to the first image after the last |
+| `slideshow-autostart` | boolean | `false` | Start playing when the viewer opens |
+| `zoom-min`, `zoom-max`, `zoom-step` | number | `1`, `8`, `0.25` | Zoom limits and step |
+| `hide-viewer-tools` | string | — | Comma list of tools to hide: `zoom,rotate,play,download,fit` |
 | `with-credentials`, `requestHeaders` | boolean, `(url) => headers` | — | HTTP auth |
 
 | Methods | Events |
 | --- | --- |
 | `open(id)`, `close()`, `next()`, `previous()` | `kanoza-ready`, `kanoza-select`, `kanoza-open`, `kanoza-close` |
 | `goToPage(n)`, `openFolder(path)`, `refresh()` | `kanoza-page-change`, `kanoza-folder-change` |
-| `setZoom(n)`, `rotate(deg)`, `refreshTheme()` | `kanoza-error` (`LIST_FAILED`, `LOAD_FAILED`, `EXPIRED`, `CORS`, `UNSUPPORTED_FORMAT`) |
+| `zoomIn()`, `zoomOut()`, `setZoom(n)`, `resetZoom()`, `rotateLeft()`, `rotateRight()`, `rotate(deg)` | `kanoza-zoom`, `kanoza-rotate`, `kanoza-slideshow-start`, `kanoza-slideshow-stop`, `kanoza-slideshow-tick` |
+| `play()`, `pause()`, `togglePlay()`, `refreshTheme()` | `kanoza-error` (`LIST_FAILED`, `LOAD_FAILED`, `EXPIRED`, `CORS`, `UNSUPPORTED_FORMAT`) |
 
 Theming is described in *Theming and rebranding* below.
 
 ### Viewer
 
-`Enter`/click opens; `Esc` closes; `←/→` navigate and cross page boundaries; wheel / pinch / double-tap / `+ -` zoom; drag pans when zoomed; `0` resets; `R` rotates. Preloads neighbours only. Focus trapped in `role="dialog" aria-modal="true"`, restored to the opener on close. Honours `prefers-reduced-motion`.
+**Standard image features:**
+
+| Feature | Behaviour |
+| --- | --- |
+| **Zoom in / out** | Toolbar buttons, `+` / `-` (and `=`), `Ctrl`+wheel / wheel, pinch, double-click / double-tap (toggle fit ↔ 2×). Steps of `zoom-step` between `zoom-min` and `zoom-max`; zoom centres on the cursor or pinch point; current level shown (e.g. "150%") in a live region. |
+| **Fit / reset** | `0` or the Fit button returns to fit-to-screen, zoom 100% and rotation 0. `1` shows actual size (100% of pixels). |
+| **Pan** | Drag (mouse/touch) or arrow keys when zoomed (`Shift`+arrows for larger steps); clamped so the image cannot leave the stage. |
+| **Rotate** | Rotate left / right in 90° steps (`[` / `]` or `L` / `R`); animated, per-image state reset on navigation (optionally kept with `keep-transform`). Display-only; never alters the file. |
+| **Auto-play next image (slideshow)** | Play/Pause button or `Space` / `P`. Advances every `slideshow-interval` ms, crossing page boundaries by loading the next page, wraps if `slideshow-loop`. A progress ring shows time to the next image. Pauses on user interaction (zoom, pan, manual navigation, hover/focus on controls), when the tab is hidden, and when the image is still loading; waits for the next image to load before the countdown starts. Respects `prefers-reduced-motion` (no cross-fade; still advances). Optional fullscreen via `F`. |
+| **Navigation** | Prev/next buttons, `←` / `→` (when not zoomed), `Home` / `End`, swipe; counter "3 / 24"; neighbours preloaded, others released. |
+| **Other** | Download button, info panel (name, size, dimensions, date), `Esc` closes. |
+
+**Keyboard and accessibility (WCAG 2.2 AA target):**
+
+| Area | Requirement |
+| --- | --- |
+| Grid | Each cell is a native `<button>` in a labelled list; tab stops by roving `tabindex` with arrow-key movement (`←→↑↓`, `Home`, `End`, `PageUp/PageDown` for pages); `Enter` / `Space` opens. Visible focus ring using `--kz-accent`. |
+| Dialog | `role="dialog"`, `aria-modal="true"`, `aria-label` = image title; focus moves to the dialog on open, is **trapped** while open, and returns to the originating cell on close; background is `inert`. `Esc` closes. |
+| Controls | Every control is a real `<button>` with an accessible name and `aria-pressed` for play/pause; tooltips are not the only label; tab order follows toolbar order; all actions have shortcuts (table below) and **no function requires a pointer, drag or gesture** (WCAG 2.5.1/2.5.7). |
+| Announcements | A polite `aria-live` region announces "Image 3 of 24: Beach", zoom level, rotation, and "Slideshow playing / paused". Slideshow ticks announce the new image title only once per change. |
+| Slideshow | Pausable/stoppable by the user at any time (WCAG 2.2.2); never auto-starts unless `slideshow-autostart`; pauses while a control has focus; honours `prefers-reduced-motion`. |
+| Visuals | Alt text from `alt` or title; 4.5:1 text and 3:1 control contrast in the default theme and kept by `color-contrast()` for the accent; targets ≥ 44 px on touch; works at 200% browser zoom and in forced-colors mode (uses `currentColor`/system colours). |
+| Testing | Unit tests for key maps and focus management; Playwright keyboard-only flows; `axe-core` on grid and open viewer with zero violations; manual NVDA/VoiceOver pass before release. |
+
+**Keyboard shortcuts (viewer):**
+
+| Key | Action | Key | Action |
+| --- | --- | --- | --- |
+| `Esc` | Close | `Space` / `P` | Play / pause slideshow |
+| `←` / `→` | Previous / next (pan when zoomed) | `+` / `=` | Zoom in |
+| `Home` / `End` | First / last image | `-` | Zoom out |
+| `0` | Fit and reset | `1` | Actual size (100%) |
+| `[` / `L` | Rotate left | `]` / `R` | Rotate right |
+| `F` | Fullscreen | `D` | Download |
+| `I` | Toggle info panel | `?` | Show shortcut help |
+
+Shortcuts are ignored while typing in a field, use no browser-reserved combinations, and a `?` overlay lists them. Key bindings live in one table (data, not branches) so apps can remap them through the `keymap` property.
+
+Implementation notes: zoom/pan/rotate use a single CSS `transform` on the stage image driven by a pure transform model (`scale`, `x`, `y`, `rotation`, clamp functions) that is unit-tested without the DOM; the slideshow is a small controller with an injected timer/clock so it is testable with fake timers.
 
 ### Performance rules
 
@@ -335,7 +379,7 @@ kanoza-image-library {
 | --- | --- | --- |
 | Unit | Providers (static, S3 XML, Azure XML, HTTP), paging, filter, URL allowlist, viewer maths | Vitest, fakes for `fetch` and clock (injected) |
 | Provider contract | One shared suite run against every provider using fixtures | Vitest |
-| Component | Rendering, events, keyboard, focus trap, SSR-safe import | Vitest + happy-dom |
+| Component | Rendering, events, keyboard map, focus trap and restore, slideshow (fake timers: tick, pause on interaction, loop, page crossing), SSR-safe import | Vitest + happy-dom |
 | E2E | Grid → viewer → paging, per source, against a static fixture server + mock S3/Azure XML endpoints; axe | Playwright |
 | Budget | Gzip size per entry point | `check-size` script in CI |
 

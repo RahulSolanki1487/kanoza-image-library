@@ -18,11 +18,13 @@ Companion to [architecture.md](architecture.md). Scope: the web component, its p
 - React demo with an `items` array.
 - **Exit:** a page of URLs renders as a responsive, themable, paged grid; core under 10 KB gzip so far.
 
-## Phase 2 — Viewer (1 week)
-- Lightbox: open/close, next/previous across pages, zoom/pan/rotate, pinch and swipe, keyboard, neighbour preload, download, info panel.
-- Viewer styled with the same SCSS tokens (`--kz-overlay-bg`, controls) and Bootstrap buttons/icons.
-- Focus trap, ARIA, reduced motion; viewer maths unit-tested; lazy-loaded chunk.
-- **Exit:** click-to-view works keyboard-only and on touch; axe has no violations.
+## Phase 2 — Viewer (1.5 weeks)
+- Lightbox: open/close, next/previous across pages, neighbour preload, download, info panel, counter.
+- **Zoom in/out** (buttons, keys, wheel, pinch, double-tap), fit/actual size, pan with clamping; **rotate left/right**; pure, unit-tested transform model.
+- **Slideshow (auto-play next image):** play/pause, interval, loop, progress ring, pauses on interaction/hidden tab/loading, crosses page boundaries; timer injected, tested with fake timers.
+- **Keyboard and accessibility:** full shortcut table with remappable `keymap`, `?` help overlay, roving-tabindex grid, focus trap and restore, `inert` background, `aria-live` announcements, reduced motion, forced-colors, touch targets ≥ 44 px, no pointer-only actions.
+- Viewer styled with the same SCSS tokens (`--kz-overlay-bg`, controls) and Bootstrap buttons/icons; lazy-loaded chunk.
+- **Exit:** every viewer action works keyboard-only; slideshow plays and pauses correctly; axe has no violations on grid and open viewer; manual screen-reader pass done.
 
 ## Phase 3 — Cloud providers (1 week)
 - `S3Provider`: `ListObjectsV2` XML, prefixes → folders, continuation token, `url-resolver` hook for presigned URLs.
@@ -53,13 +55,13 @@ Build in this order so the contract settles once.
 - **Exit:** **v1.0.0** release through changesets. Backends are in the repo but not published; no Docker images.
 
 ## Later (not committed)
-Justified/masonry layout · multi-select and zip download · slideshow · EXIF panel · GCS provider · video items opening `<kanoza-player>`.
+Justified/masonry layout · multi-select and zip download · EXIF panel · GCS provider · video items opening `<kanoza-player>`.
 
 ## Working rules per phase
 1. Interface and fake first. 2. Unit tests. 3. Implement. 4. Wire into the element. 5. Check the diff against SOLID (no `switch` on source or format; `fetch`, clock and object-URL creation injected) before the PR.
 
 ## Estimate
-About **8–9 weeks** for one developer to v1 (component and wrappers ≈ 5.5 weeks, reference backends ≈ 2 weeks, docs and release ≈ 1 week). Phases 1–2 (about 2 weeks) already give a working URL-array gallery with viewer. Backends can run in parallel with Phases 2–4 if a second person is available.
+About **8.5–9.5 weeks** for one developer to v1 (component and wrappers ≈ 6 weeks, reference backends ≈ 2 weeks, docs and release ≈ 1 week). Phases 1–2 (about 2.5 weeks) already give a working URL-array gallery with viewer. Backends can run in parallel with Phases 2–4 if a second person is available.
 
 ## Scope decided earlier
 - Release is **v1**; **all three backends (Python, C#, Java) are required** for it.
@@ -69,6 +71,7 @@ About **8–9 weeks** for one developer to v1 (component and wrappers ≈ 5.5 we
 ## Decisions (all resolved)
 - **Private data:** both modes. Direct S3/Azure accepts only public or time-limited URLs (SAS, presigned); anything private goes through a backend with `HttpImageProvider`.
 - **Thumbnails:** none in v1. The grid shows originals (or an optional `thumb`/`thumb-template` the app supplies). Revisit in v1.1.
+- **Viewer features (v1):** zoom in/out, rotate left/right, slideshow with auto-play of the next image, and full keyboard accessibility (WCAG 2.2 AA target).
 - **Design system:** Bootstrap 5.3 with the SCSS theming standard (`!default` variables, maps, mixins, `--kz-*` CSS variables, `kz-` class prefix); users rebrand by Sass override, CSS variables or Bootstrap colour modes.
 - **Package name:** `@kanoza/image-library`; fix "kinora" in the README.
 - **Local files:** always served through a backend API and delivered to the frontend as a collection. No browser file picker, drag-and-drop or directory handle in v1.
