@@ -39,15 +39,15 @@ Build in this order so the contract settles once.
 2. **Python / FastAPI (4 days):** storage interface, `local`, `azure`, `s3` providers, path normaliser, image filter, thumbnail service (Pillow, disk cache), routes, `pytest` incl. fixture replay.
 3. **C# / ASP.NET Core (3 days):** same structure with ImageSharp; `dotnet test` (xUnit) replays the fixtures.
 4. **Java / Spring Boot (3 days):** same structure with Thumbnailator; `mvn test` replays the fixtures.
-5. **Local dev (1 day):** `docker-compose.yml` with Azurite and MinIO plus a seed script, so cloud providers can be exercised without an account.
+5. **Run instructions (1 day):** run-from-source steps only (no Docker images). A seed script uploads `sample-images` to Azure (or Azurite) and S3 (or MinIO) for anyone who already runs those emulators.
 - Rule for each: storage interface has no write methods; handlers hold no rules; config and clock injected; path traversal and symlink-escape tests.
-- **Exit:** the same demo browses local, Azurite and MinIO through each of the three backends; all three pass the shared fixtures.
+- **Exit:** the same demo app browses local disk, Azure and S3 through each of the three backends, switching backend with `?api=`; all three pass the shared fixtures. All three are required for v1.
 
 ## Phase 6 — Wrappers, demos, docs, release (1.5 weeks)
-- React (`@lit/react`), Angular (standalone library in `packages/angular/lib`), Vue wrappers with typed props and events; SSR-safe import check; each wrapper has a runnable demo that accepts `?api=` and `?mode=dark`, with built-in sample data when no API is given.
+- React (`@lit/react`), Angular (standalone library in `packages/angular/lib`), Vue wrappers with typed props and events; SSR-safe import check; each wrapper has a runnable **sample app** with a backend picker (Python 8081, C# 8082, Java 8083, or custom URL) plus `?api=` and `?mode=dark`, and built-in sample data when no API is given.
 - Playwright e2e per source and per backend; accessibility pass; screenshots script (`tools/capture-screenshots.mjs`) for the README; size budgets enforced.
 - Docs: README with screenshots, `docs/GETTING-STARTED.md` (Route A: run a sample backend; Route B: bring your own API), `backend/README.md` (run, test, storage table, safety), CORS/SAS/presign checklists, theming, API reference, `docs/PUBLISHING.md`.
-- **Exit:** v0.1.0 release candidate through changesets. Backends are in the repo but not published.
+- **Exit:** **v1.0.0** release through changesets. Backends are in the repo but not published; no Docker images.
 
 ## Later (not committed)
 Justified/masonry layout · multi-select and zip download · slideshow · EXIF panel · GCS provider · IndexedDB-remembered local folders · video items opening `<kanoza-player>`.
@@ -56,12 +56,16 @@ Justified/masonry layout · multi-select and zip download · slideshow · EXIF p
 1. Interface and fake first. 2. Unit tests. 3. Implement. 4. Wire into the element. 5. Check the diff against SOLID (no `switch` on source or format; `fetch`, clock and object-URL creation injected) before the PR.
 
 ## Estimate
-About **8–9 weeks** for one developer to v0.1.0 (component and wrappers ≈ 5.5 weeks, reference backends ≈ 2 weeks, docs and release ≈ 1 week). Phases 1–2 (about 2 weeks) already give a working URL-array gallery with viewer. Backends can run in parallel with Phases 2–4 if a second person is available.
+About **8–9 weeks** for one developer to v1 (component and wrappers ≈ 5.5 weeks, reference backends ≈ 2 weeks, docs and release ≈ 1 week). Phases 1–2 (about 2 weeks) already give a working URL-array gallery with viewer. Backends can run in parallel with Phases 2–4 if a second person is available.
 
-## Decisions needed from you
-0. **Backends:** do the samples need Docker images and a deploy script, or are run-from-source instructions enough? Should all three be at feature parity at v0.1.0, or Python first and C#/Java next?
+## Decided
+- Release is **v1**; **all three backends (Python, C#, Java) are required** for it.
+- **No Docker images**; samples run from source.
+- The sample app runs the component against any of the three backends.
+
+## Decisions still needed from you
 1. **Private data:** is "public or time-limited URLs only" acceptable for direct S3/Azure, with `HttpImageProvider` for everything private?
 2. **Thumbnails:** are thumbnails available in your storage (`thumb-template`), or must the grid use originals?
 3. **Package scope/name:** `@kanoza/image-library` OK? (README says "kinora".)
 4. **Browser files:** is a flat list enough outside Chromium?
-5. **Frameworks:** do you need all three wrappers in v0.1.0, or React and Angular first?
+5. **Frameworks:** do you need all three wrappers in v1, or React and Angular first?
