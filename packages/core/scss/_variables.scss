@@ -88,6 +88,7 @@ $kz-skeleton-cell-bg: null !default;
 
 // --- Viewer (lightbox) tokens: dark by default, independent of the page theme ----------------
 $kz-overlay-bg: rgb(16 18 21 / 0.96) !default;
+$kz-viewer-backdrop: #000 !default; // laid under the overlay on phones so the page never shows through
 $kz-viewer-bar-bg: #16191d !default;
 $kz-viewer-bar-border-color: #2b3035 !default;
 $kz-viewer-bar-color: #f8f9fa !default;

@@ -476,6 +476,7 @@ export class KanozaImageViewer extends LitElement {
           const pressed = tool.id === 'play' ? this.slideshow.playing : tool.id === 'info' ? state.panel : undefined;
           const button = html`<button
             type="button"
+            data-tool=${tool.id}
             class="kz-viewer__tool${tool.id === 'rotateLeft' || tool.id === 'play' || tool.id === 'close' ? ' kz-viewer__tool--gap' : ''}"
             aria-label=${tool.label(t)}
             aria-pressed=${ifDefined(pressed === undefined ? undefined : String(pressed))}
