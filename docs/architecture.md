@@ -4,7 +4,7 @@ Status: Proposed · 2026-12-09 · Owner: Rahul · Modelled on [`kanoza-video-pla
 
 ## Summary
 
-`<kanoza-image-library>` is one framework-agnostic web component (Lit, light DOM, Bootstrap 5.3) that shows a folder of images from **Azure Blob Storage** or **AWS S3** as a paged thumbnail grid, with a full-screen viewer (lightbox) for the image you click. Thin Angular, React and Vue wrappers sit on top. It is the sibling of `<kanoza-player>` and deliberately uses the same shape, so the two controls feel the same and share concepts:
+`<kanoza-image-library>` is one framework-agnostic web component (Lit, light DOM, Bootstrap 5.3) that shows images from **Azure Blob Storage**, **AWS S3**, a **server filesystem folder**, a plain **array of URLs / files**, or **files picked in the browser** as a paged thumbnail grid, with a full-screen viewer (lightbox) for the image you click. Thin Angular, React and Vue wrappers sit on top. It is the sibling of `<kanoza-player>` and deliberately uses the same shape, so the two controls feel the same and share concepts:
 
 | Kanoza video player | Kanoza image library |
 | --- | --- |
@@ -14,6 +14,17 @@ Status: Proposed · 2026-12-09 · Owner: Rahul · Modelled on [`kanoza-video-pla
 | `server/video-api` → S3 / Azure / GCS adapters | `server/image-api` → S3 / Azure adapters (GCS later) |
 | `--kanoza-*` CSS tokens, `theme` attribute | Same tokens, plus grid tokens |
 | Folder index (SQLite) | Same, reused |
+
+## Image sources
+
+One component, four interchangeable sources. Each is an `ImageProvider` (see below), so the grid and viewer never know where images come from.
+
+| Source | Provider | Needs backend? | Use for |
+| --- | --- | --- | --- |
+| Azure Blob / AWS S3 folder | `HttpImageProvider` → `server/image-api` + cloud adapter | Yes | Large, private or growing libraries |
+| **Server filesystem folder** (local disk, SMB/NFS mount, Docker volume) | `HttpImageProvider` → `server/image-api` + `FileSystemStorageAdapter` | Yes | On-prem, intranet, dev without a cloud account |
+| **Array of URLs** (strings or `ImageItem` objects) | `StaticImageProvider` | No | Small/public galleries, CMS output, any host |
+| **Files chosen in the browser** (folder picker, multi-select, drag and drop) | `LocalFilesProvider` | No | Previewing a user's own disk; nothing is uploaded |
 
 Out of scope for v1: uploading, editing, deleting, albums/tags, face or object search, video.
 
@@ -44,7 +55,8 @@ Out of scope for v1: uploading, editing, deleting, albums/tags, face or object s
 | Private buckets | `ACCESS_MODE=signed`; component refreshes expiring URLs before they lapse | Backend + browser |
 | Bootstrap look and theming | Light DOM Bootstrap 5.3 markup; `--kanoza-*` variables; `theme="light\|dark\|auto"` | Browser |
 | Accessible | Grid is a list of buttons; viewer is a modal dialog with focus trap, `Esc`, arrow keys, alt text | Browser |
-| Works without a backend | `StaticImageProvider` takes an array of URLs for small or public galleries | Browser |
+| Works without a backend | `StaticImageProvider` takes an array of URLs (plain strings or `ImageItem`s) | Browser |
+| Display images from a filesystem | Server: `FileSystemStorageAdapter` lists a configured root directory. Browser: `LocalFilesProvider` reads a picked folder or dropped files, shown via object URLs. | Backend / Browser |
 
 ## Architecture
 
@@ -139,7 +151,23 @@ interface ImageProvider {
 }
 ```
 
-`HttpImageProvider` (default when `folder` is set) calls the backend. `StaticImageProvider` pages an in-memory array. Apps can supply their own.
+`HttpImageProvider` (default when `folder` is set) calls the backend. `StaticImageProvider` pages an in-memory array. `LocalFilesProvider` serves browser files. Apps can supply their own.
+
+**Array of URLs.** `items` accepts strings or objects, normalised by `StaticImageProvider`; titles default to the file name in the URL, missing `thumb` falls back to `src`:
+
+```ts
+el.items = [
+  'https://cdn.example.com/a.jpg',
+  { src: 'https://cdn.example.com/b.png', thumb: 'https://cdn.example.com/b-320.webp', alt: 'Beach', width: 4000, height: 3000 },
+];
+```
+`items` may be set again at any time (re-renders, keeps the page when possible). Cross-origin URLs need no CORS to display; they need it only for download-as-blob.
+
+**Browser files.** `LocalFilesProvider` is built from `File[]`, a `FileList`, or a `FileSystemDirectoryHandle`:
+- `<input type="file" multiple accept="image/*">`, `webkitdirectory` folder input, or drag-and-drop onto the component (`accept-drop` attribute);
+- File System Access API (`showDirectoryPicker`, Chromium) walks sub-folders so folder navigation works; other browsers get a flat list;
+- thumbnails via `createImageBitmap` downscaled on a canvas (HEIC and RAW show "Preview unavailable" in the browser); object URLs are revoked on removal and on `disconnectedCallback`;
+- data never leaves the device; paging and search run in memory. Selected files are not remembered after reload (handles can optionally be stored in IndexedDB).
 
 ### Public API
 
@@ -157,7 +185,9 @@ interface ImageProvider {
 | Attribute / property | Type | Default | Purpose |
 | --- | --- | --- | --- |
 | `folder`, `provider-url` | string | `/api/images` | Folder through the backend |
-| `items` | `ImageItem[]` | — | Static list from the app |
+| `items` | `(string \| ImageItem)[]` | — | Static list of URLs or objects |
+| `accept-drop`, `show-picker` | boolean | false | Let users drop files / pick files or a folder |
+| `files` | `File[] \| FileList \| FileSystemDirectoryHandle` | — | Browser files |
 | `provider` | `ImageProvider` | — | Custom source |
 | `page-size` | number | 24 | Images per page |
 | `columns` | `'auto'` or number | `auto` | Grid density (`auto` = min cell width) |
@@ -217,7 +247,7 @@ ImageListingService  (business rules: filter images, fill the page, map to Image
         └─ ImageFilter        isImage(entry) — extension / content-type rules in data
 ```
 
-Implementations (infrastructure): `S3StorageAdapter` + `S3UrlSigner`; `AzureStorageAdapter` + `AzureUrlSigner`; `SqliteFolderIndex`. A **registry** keyed by `STORAGE_PROVIDER` picks the adapter at start-up, so adding GCS is a new class and one registration line, with no `switch` in business code. Test fakes (`InMemoryStorageAdapter`) honour the same contract: same cursor semantics and same failure modes.
+Implementations (infrastructure): `S3StorageAdapter` + `S3UrlSigner`; `AzureStorageAdapter` + `AzureUrlSigner`; `FileSystemStorageAdapter` + `FileSystemUrlSigner`; `SqliteFolderIndex`. A **registry** keyed by `STORAGE_PROVIDER` picks the adapter at start-up, so adding GCS is a new class and one registration line, with no `switch` in business code. Test fakes (`InMemoryStorageAdapter`) honour the same contract: same cursor semantics and same failure modes.
 
 ### Listing algorithm
 
@@ -227,7 +257,9 @@ Storage cannot filter by extension, so the service keeps calling `adapter.list` 
 
 | Variable | Meaning |
 | --- | --- |
-| `STORAGE_PROVIDER` | `s3` or `azure` |
+| `STORAGE_PROVIDER` | `s3`, `azure` or `filesystem` |
+| `FS_ROOT` | Absolute directory exposed by the `filesystem` provider (required for it) |
+| `FS_FOLLOW_SYMLINKS` | default `false` |
 | `ACCESS_MODE` | `public` (default) or `signed` |
 | `SIGNED_URL_TTL_SECONDS` | default 3600 |
 | `ROOT_PREFIX` | confines listing |
@@ -252,6 +284,14 @@ Storage cannot filter by extension, so the service keeps calling `adapter.list` 
 | Upload event | S3 Event Notification → Lambda/EventBridge | Event Grid `BlobCreated` → Function |
 | Local dev | MinIO or SeaweedFS | Azurite |
 
+The `filesystem` provider needs no cloud account and is the simplest local-dev option.
+
+### Filesystem adapter
+
+`FileSystemStorageAdapter` implements the same `StorageAdapter` contract over `FS_ROOT`: `readdir` with `withFileTypes` gives folders and files, entries are sorted by name so the **cursor is a stable offset token** (filesystems have no native continuation). Image bytes are served by the API itself at `GET /api/files/<key>` with `Range`, `ETag`/`Last-Modified` and `Cache-Control`, or by a static file server/CDN you set as `PUBLIC_BASE_URL`. In `signed` mode `FileSystemUrlSigner` issues HMAC-signed, expiring `/api/files` links (no cloud needed). Thumbnails are generated lazily on first request and cached in `FS_ROOT/.thumbs` (or a separate `THUMB_CACHE_DIR`); there is no upload event, so the folder index relies on rebuilds or a file watcher (`chokidar`) rather than cloud events.
+
+Safety: resolve every request to a real path and require it to stay inside `FS_ROOT` (blocks `..`, absolute paths, and symlink escapes); never expose dotfiles or the thumbnail cache listing; read-only access.
+
 ## Thumbnails and formats
 
 **Never serve originals to the grid.** Two strategies behind `ThumbnailResolver`:
@@ -270,6 +310,9 @@ Storage cannot filter by extension, so the service keeps calling `adapter.list` 
 ## Security
 
 - The browser never receives storage credentials; only URLs (public or time-limited).
+- Filesystem mode: real-path containment check under `FS_ROOT` on every list and file request; read-only; symlinks off by default.
+- URL arrays are rendered only through `<img>`; `javascript:`/`data:text/html` URLs are rejected, only `http(s)`, `blob:` and `data:image/*` are accepted.
+- Browser files never leave the device; object URLs are revoked when no longer needed.
 - Path handling: normalise, reject `..`, enforce `ROOT_PREFIX` on every request.
 - Index endpoints require a shared secret; unset means not served.
 - Least-privilege storage roles: list + read only; the thumbnail worker alone gets write on `_thumbs/`.
@@ -283,7 +326,8 @@ Storage cannot filter by extension, so the service keeps calling `adapter.list` 
 | Level | What | Tools |
 | --- | --- | --- |
 | Unit | Providers, paging, key/path validation, listing service, signer wrappers, viewer maths (zoom/pan clamp), format detection | Vitest; **fakes for every injected dependency** (clock, adapter, signer) |
-| Contract | One shared adapter test-suite run against `InMemory`, `S3` (MinIO) and `Azure` (Azurite) so all honour the same contract | Vitest + docker compose |
+| Contract | One shared adapter test-suite run against `InMemory`, `FileSystem` (temp dir), `S3` (MinIO) and `Azure` (Azurite) so all honour the same contract | Vitest + docker compose |
+| Providers | `StaticImageProvider` (strings/objects/dedupe/paging), `LocalFilesProvider` (File list, directory handle fake, URL revocation) | Vitest + happy-dom |
 | Component | Element rendering, events, keyboard, focus trap, SSR safety | Vitest + jsdom/happy-dom |
 | E2E | Grid → open viewer → navigate → paginate, against Azurite and MinIO; axe accessibility; visual snapshots | Playwright |
 | Budget | Core bundle size check in CI (target ≤ 15 KB gzip, excluding `lit`) | size script |

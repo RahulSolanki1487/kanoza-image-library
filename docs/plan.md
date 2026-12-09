@@ -11,14 +11,15 @@ Companion to [architecture.md](architecture.md). Each phase ends in something de
 
 ## Phase 1 — Backend listing (≈ 1 week)
 - `StorageAdapter`, `UrlSigner`, `ThumbnailResolver`, `ImageFilter`, `Clock`, `Config` interfaces; `ImageListingService`.
-- `S3StorageAdapter` and `AzureStorageAdapter` (list, folders, cursor) + adapter registry keyed by `STORAGE_PROVIDER`.
+- `S3StorageAdapter`, `AzureStorageAdapter` and `FileSystemStorageAdapter` (list, folders, cursor) + adapter registry keyed by `STORAGE_PROVIDER`.
+- Filesystem: `FS_ROOT` containment (real-path, symlink policy), `GET /api/files/*` with Range/ETag, HMAC-signed links.
 - `GET /api/images`, `/api/images/item`, `/healthz`; path validation, `ROOT_PREFIX`, CORS.
 - Signed mode: S3 presigned + Azure user-delegation SAS.
-- Shared **adapter contract test-suite** run against InMemory, MinIO, Azurite.
+- Shared **adapter contract test-suite** run against InMemory, temp-dir filesystem, MinIO, Azurite.
 - **Exit:** `curl /api/images?folder=trips/` returns identical JSON shape against both clouds locally.
 
 ## Phase 2 — Core component, grid only (≈ 1 week)
-- `ImageProvider`, `HttpImageProvider`, `StaticImageProvider`, paging controller (Prev/Next, numbered when `totalCount`).
+- `ImageProvider`, `HttpImageProvider`, `StaticImageProvider` (URL strings and objects), `LocalFilesProvider` (file input, folder input, drag-drop, File System Access API), paging controller (Prev/Next, numbered when `totalCount`).
 - `<kanoza-image-library>` Lit element (light DOM, Bootstrap): toolbar, breadcrumbs, grid, pager, empty/loading/error states.
 - Lazy loading, `srcset`, placeholders, density control, theme tokens, `theme` attribute.
 - React demo app first (fastest feedback).
@@ -33,6 +34,7 @@ Companion to [architecture.md](architecture.md). Each phase ends in something de
 - `server/thumbs`: pure `generateRenditions(buffer)` (sharp: orient, resize 320/640/1280/2048, WebP, BlurHash, dimensions) + S3 Lambda handler + Azure Function handler (thin wrappers).
 - `PrefixThumbnailResolver` and `CdnQueryThumbnailResolver`; fallback to original with a queued job.
 - HEIC/TIFF conversion; SVG-as-`<img>` only; "Preview unavailable" state.
+- Filesystem: lazy thumbnail generation with disk cache (`.thumbs`); browser files: canvas downscale thumbnails.
 - **Exit:** a 20 MB upload shows a thumbnail within seconds and the grid transfers < 150 KB per image.
 
 ## Phase 5 — Wrappers, index, hardening (≈ 1–1.5 weeks)
@@ -41,6 +43,8 @@ Companion to [architecture.md](architecture.md). Each phase ends in something de
 - Extract shared `@kanoza/storage` and `@kanoza/theme` with the video player if both are stable.
 - Playwright e2e on Azurite + MinIO; size budget; docs (`docs/setup/storage.md`, README, CORS/IAM checklists).
 - **Exit:** v0.1.0 release candidate via changesets.
+
+> Sources delivered by phase: URL array and browser files in Phase 2 (no backend needed, so the demo works on day one); filesystem in Phase 1 and 4; Azure and S3 in Phase 1.
 
 ## Phase 6 — Later (not committed)
 GCS adapter · justified/masonry layout · multi-select + download-zip · slideshow · upload component · EXIF/geo panel · tags/search index · video items opening `<kanoza-player>`.
@@ -56,4 +60,6 @@ About **6–7 weeks** for one developer to v0.1.0; Phases 1–3 (≈ 3 weeks) al
 2. **Deployment target:** Azure only, AWS only, or both? (Decides which worker handlers ship first.)
 3. **Package scope/name:** `@kanoza/image-library` OK? (README says "kinora".)
 4. **Backend language:** Node/TypeScript like the video API (recommended, shares code), or .NET?
-5. Is the folder index needed in v1, or can numbered paging wait?
+5. Filesystem mode: is it for local dev only, or a production source (decides whether to ship signed `/api/files` links and the file watcher in v1)?
+6. Browser files: is a flat list enough on non-Chromium browsers, or must sub-folders work everywhere?
+7. Is the folder index needed in v1, or can numbered paging wait?
