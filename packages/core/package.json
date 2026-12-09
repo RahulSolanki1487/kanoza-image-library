@@ -25,7 +25,8 @@
     "./exif": {
       "types": "./dist/viewer/exif.d.ts",
       "import": "./dist/viewer/exif.js"
-    }
+    },
+    "./scss/*": "./scss/*.scss"
   },
   "files": [
     "dist",

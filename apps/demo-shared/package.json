@@ -1,0 +1,14 @@
+{
+  "name": "@kanoza/demo-shared",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Backends, sample data, themes and URL options shared by the three sample apps.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./brand.scss": "./styles/brand.scss",
+    "./demo.css": "./styles/demo.css"
+  },
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "dependencies": { "@kanoza/image-library": "*" }
+}
