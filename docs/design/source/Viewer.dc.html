@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Viewer with metadata panel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;box-sizing:border-box;background:#101215;color:#f8f9fa;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+
+<div role="toolbar" aria-label="Viewer tools" style="height:64px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px 0 24px;background:#16191d;border-bottom:1px solid #2b3035;gap:16px">
+<div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+<span style="font-size:16px;font-weight:600;white-space:nowrap">beach-sunset.jpg</span>
+<span style="font-size:13px;color:#adb5bd" aria-live="polite">Image 3 of 24 · Showing 1–24 of 137</span>
+</div>
+<div style="display:flex;align-items:center;gap:4px">
+<sc-for list="{{tools}}" as="t" hint-placeholder-count="10">
+<sc-if value="{{t.isButton}}" hint-placeholder-val="{{ true }}">
+<button aria-label="{{t.label}}" aria-pressed="{{t.pressed}}" title="{{t.label}} ({{t.key}})" style="width:44px;height:44px;border-radius:8px;border:1px solid {{t.border}};background:{{t.bg}};color:#f8f9fa;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-left:{{t.gap}}">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.d}}"/></svg>
+</button>
+</sc-if>
+<sc-if value="{{t.zoomLabel}}" hint-placeholder-val="{{ false }}">
+<span style="min-width:52px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums;color:#dee2e6">150%</span>
+</sc-if>
+</sc-for>
+</div>
+</div>
+<div style="height:3px;flex:none;background:#2b3035"><div style="width:62%;height:3px;background:#6ea8fe"></div></div>
+
+<div style="flex:1;display:flex;min-height:0">
+<div style="flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-width:0">
+<button aria-label="Previous image" style="position:absolute;left:20px;top:50%;margin-top:-26px;width:52px;height:52px;border-radius:50%;border:1px solid #495057;background:rgba(22,25,29,.85);color:#f8f9fa;display:flex;align-items:center;justify-content:center;cursor:pointer">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+<div role="img" aria-label="beach-sunset.jpg, rotated 90 degrees, zoom 150 percent" style="width:520px;height:420px;border-radius:6px;background:linear-gradient(170deg,#fcd34d 0%,#fb923c 38%,#be185d 70%,#312e81 100%);position:relative;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.5);transform:rotate(0deg)">
+<span style="position:absolute;left:58%;top:34%;width:90px;height:90px;border-radius:50%;background:#fef3c7"></span>
+<span style="position:absolute;left:0;right:0;bottom:0;height:34%;background:#1e1b4b"></span>
+<span style="position:absolute;left:0;right:0;bottom:34%;height:2px;background:rgba(254,243,199,.5)"></span>
+</div>
+<button aria-label="Next image" style="position:absolute;right:20px;top:50%;margin-top:-26px;width:52px;height:52px;border-radius:50%;border:1px solid #495057;background:rgba(22,25,29,.85);color:#f8f9fa;display:flex;align-items:center;justify-content:center;cursor:pointer">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+<div style="position:absolute;left:24px;bottom:16px;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(22,25,29,.85);border:1px solid #2b3035;font-size:13px;color:#dee2e6">
+<span style="width:8px;height:8px;border-radius:50%;background:#6ea8fe"></span>Slideshow playing · next in 2s
+</div>
+</div>
+
+<aside aria-label="Image details" style="width:340px;flex:none;box-sizing:border-box;background:#1a1d21;border-left:1px solid #2b3035;padding:16px 20px;overflow:hidden">
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+<h2 style="margin:0;font-size:16px;font-weight:600">Image details</h2>
+<span style="font-size:12px;color:#adb5bd">Press I to hide</span>
+</div>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+<h3 style="margin:14px 0 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#6ea8fe;font-weight:600">{{g.title}}</h3>
+<dl style="margin:0">
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="4">
+<div style="display:flex;align-items:center;gap:8px;min-height:34px;border-bottom:1px solid #2b3035">
+<dt style="width:96px;flex:none;font-size:13px;color:#adb5bd">{{r.k}}</dt>
+<dd style="margin:0;flex:1;font-size:14px;color:#f8f9fa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{r.v}}">{{r.v}}</dd>
+<button aria-label="Copy {{r.k}}" style="width:28px;height:28px;border:0;background:transparent;color:#adb5bd;border-radius:4px;display:flex;align-items:center;justify-content:center;cursor:pointer">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4a1 1 0 01-1-1V4a1 1 0 011-1h10a1 1 0 011 1v1"/></svg></button>
+</div>
+</sc-for>
+</dl>
+</sc-for>
+</aside>
+</div>
+
+<div style="height:44px;flex:none;display:flex;align-items:center;justify-content:center;gap:24px;background:#16191d;border-top:1px solid #2b3035;font-size:13px;color:#adb5bd">
+<span><kbd style="padding:2px 6px;border:1px solid #495057;border-radius:4px;color:#f8f9fa">Space</kbd> Play / pause</span>
+<span><kbd style="padding:2px 6px;border:1px solid #495057;border-radius:4px;color:#f8f9fa">← →</kbd> Navigate</span>
+<span><kbd style="padding:2px 6px;border:1px solid #495057;border-radius:4px;color:#f8f9fa">+ −</kbd> Zoom</span>
+<span><kbd style="padding:2px 6px;border:1px solid #495057;border-radius:4px;color:#f8f9fa">[ ]</kbd> Rotate</span>
+<span><kbd style="padding:2px 6px;border:1px solid #495057;border-radius:4px;color:#f8f9fa">I</kbd> Details</span>
+<span><kbd style="padding:2px 6px;border:1px solid #495057;border-radius:4px;color:#f8f9fa">?</kbd> All shortcuts</span>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+const t=(label,key,d,o={})=>({label,key,d,pressed:o.pressed?'true':'false',bg:o.pressed?'#0d6efd':'transparent',border:o.pressed?'#0d6efd':'transparent',gap:o.gap||'0',zoomLabel:!!o.zoomLabel,isButton:!o.zoomLabel});
+return {
+tools:[
+t('Zoom out','-','M21 21l-4.35-4.35M8 11h6M19 11a8 8 0 11-16 0 8 8 0 0116 0z'),
+t('Zoom level','','M12 12h.01',{zoomLabel:true}),
+t('Zoom in','+','M21 21l-4.35-4.35M11 8v6M8 11h6M19 11a8 8 0 11-16 0 8 8 0 0116 0z'),
+t('Fit to screen','0','M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3'),
+t('Rotate left','[','M1 4v6h6M3.51 15a9 9 0 102.13-9.36L1 10',{gap:'12px'}),
+t('Rotate right',']','M23 4v6h-6M20.49 15a9 9 0 11-2.12-9.36L23 10'),
+t('Pause slideshow','Space','M6 4h4v16H6zM14 4h4v16h-4z',{pressed:true,gap:'12px'}),
+t('Hide image details','I','M12 22a10 10 0 100-20 10 10 0 000 20zM12 16v-4M12 8h.01',{pressed:true}),
+t('Download','D','M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3'),
+t('Close','Esc','M18 6L6 18M6 6l12 12',{gap:'12px'})
+],
+groups:[
+{title:'General',rows:[{k:'Name',v:'beach-sunset.jpg'},{k:'Path',v:'trips/2026/Algarve/beach-sunset.jpg'},{k:'Format',v:'JPEG · image/jpeg'},{k:'Size',v:'4.8 MB'},{k:'Modified',v:'12 Aug 2026, 18:42'}]},
+{title:'Image',rows:[{k:'Dimensions',v:'6000 × 4000 px'},{k:'Megapixels',v:'24 MP'}]},
+{title:'Capture',rows:[{k:'Date taken',v:'12 Aug 2026, 20:31'},{k:'Camera',v:'Fujifilm X-T5'},{k:'Exposure',v:'1/250 s · f/8 · ISO 160'}]},
+{title:'Storage (S3)',rows:[{k:'Class',v:'STANDARD'},{k:'ETag',v:'9b2cf535f27731c9'}]}
+]
+};
+}
+}
+</script>
+</body>
+</html>

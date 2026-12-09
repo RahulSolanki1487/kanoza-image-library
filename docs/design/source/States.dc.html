@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>States, themes and shortcuts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:820px;box-sizing:border-box;padding:32px;background:#f1f3f5;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#212529;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:24px">
+
+<section aria-label="Loading state" style="background:#fff;border:1px solid #dee2e6;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;overflow:hidden">
+<h2 style="margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#6c757d">Loading</h2>
+<div style="display:flex;align-items:center;gap:10px;font-size:14px;color:#495057"><span style="width:18px;height:18px;border-radius:50%;border:3px solid #dee2e6;border-top-color:#0d6efd;display:inline-block"></span>Loading images…</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+<sc-for list="{{skeleton}}" as="s" hint-placeholder-count="9"><div style="aspect-ratio:1 / 1;border-radius:8px;background:#e9ecef"></div></sc-for>
+</div>
+</section>
+
+<section aria-label="Empty state" style="background:#fff;border:1px solid #dee2e6;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;overflow:hidden">
+<h2 style="margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#6c757d">Empty folder</h2>
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center">
+<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+<strong style="font-size:18px">No images in this folder</strong>
+<span style="font-size:14px;color:#6c757d;max-width:260px">Only JPG, PNG, GIF, WebP, AVIF and SVG files are shown. Try another folder or clear the search.</span>
+<button style="height:44px;padding:0 20px;border:1px solid #0d6efd;border-radius:6px;background:#fff;color:#0d6efd;font-size:14px;cursor:pointer">Go to parent folder</button>
+</div>
+</section>
+
+<section aria-label="Error state" style="background:#fff;border:1px solid #dee2e6;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;overflow:hidden">
+<h2 style="margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#6c757d">Error (CORS)</h2>
+<div role="alert" style="border:1px solid #f1aeb5;background:#f8d7da;color:#58151c;border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:8px">
+<strong style="font-size:16px">Couldn’t load images</strong>
+<span style="font-size:14px">The browser blocked the request to the storage endpoint. Allow <code style="background:#fff;padding:1px 5px;border-radius:4px">GET, HEAD</code> from this site in the bucket’s CORS settings.</span>
+<span style="font-size:13px">Code: CORS · source: s3</span>
+</div>
+<div style="display:flex;gap:8px"><button style="height:44px;padding:0 20px;border:0;border-radius:6px;background:#0d6efd;color:#fff;font-size:14px;cursor:pointer">Try again</button><button style="height:44px;padding:0 20px;border:1px solid #dee2e6;border-radius:6px;background:#fff;color:#212529;font-size:14px;cursor:pointer">Setup guide</button></div>
+<div style="font-size:13px;color:#6c757d;margin-top:4px">Unknown total (cursor paging): header reads <strong style="color:#212529">Showing 1–24</strong>, viewer reads <strong style="color:#212529">Image 3 of 24+</strong>.</div>
+</section>
+
+<section aria-label="Dark theme" data-bs-theme="dark" style="background:#212529;border:1px solid #343a40;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;overflow:hidden;color:#f8f9fa">
+<h2 style="margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#adb5bd">Dark theme · data-bs-theme="dark"</h2>
+<div style="display:flex;justify-content:space-between;font-size:14px;color:#adb5bd"><span>Library / <strong style="color:#f8f9fa">2026</strong></span><span>Showing <strong style="color:#f8f9fa">1–24</strong> of <strong style="color:#f8f9fa">137</strong></span></div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+<sc-for list="{{dark}}" as="t" hint-placeholder-count="8"><div style="aspect-ratio:1 / 1;border-radius:8px;{{t.style}}"></div></sc-for>
+</div>
+<div style="display:flex;justify-content:center;gap:6px;margin-top:auto"><button style="height:36px;padding:0 14px;border:1px solid #495057;border-radius:6px;background:#0d6efd;color:#fff;font-size:13px">1</button><button style="height:36px;padding:0 14px;border:1px solid #495057;border-radius:6px;background:#2b3035;color:#6ea8fe;font-size:13px">2</button><button style="height:36px;padding:0 14px;border:1px solid #495057;border-radius:6px;background:#2b3035;color:#6ea8fe;font-size:13px">3</button></div>
+</section>
+
+<section aria-label="Rebranded theme" style="background:#fff;border:1px solid #dee2e6;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;overflow:hidden">
+<h2 style="margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#6c757d">Rebrand · teal, rounder</h2>
+<div style="display:flex;justify-content:space-between;font-size:14px;color:#6c757d"><span>Library / <strong style="color:#212529">2026</strong></span><span>Showing <strong style="color:#212529">1–24</strong> of <strong style="color:#212529">137</strong></span></div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+<sc-for list="{{brand}}" as="t" hint-placeholder-count="4"><div style="aspect-ratio:1 / 1;border-radius:16px;{{t.style}}"></div></sc-for>
+</div>
+<div style="display:flex;gap:6px"><button style="height:36px;padding:0 14px;border:0;border-radius:18px;background:#0f766e;color:#fff;font-size:13px">1</button><button style="height:36px;padding:0 14px;border:1px solid #99f6e4;border-radius:18px;background:#fff;color:#0f766e;font-size:13px">2</button><button style="height:36px;padding:0 14px;border:1px solid #99f6e4;border-radius:18px;background:#fff;color:#0f766e;font-size:13px">3</button></div>
+<pre style="margin:auto 0 0;padding:12px;border-radius:8px;background:#f8f9fa;border:1px solid #dee2e6;font-size:12px;line-height:1.5;color:#212529;white-space:pre-wrap">kanoza-image-library {
+  --kz-accent: #0f766e;
+  --kz-radius: 1rem;
+  --kz-grid-gap: .75rem;
+}</pre>
+</section>
+
+<section aria-label="Keyboard shortcuts" style="background:#16191d;border:1px solid #2b3035;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:8px;overflow:hidden;color:#f8f9fa">
+<h2 style="margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#adb5bd">Shortcut help (press ?)</h2>
+<dl style="margin:0;display:grid;grid-template-columns:1fr 1fr;column-gap:20px">
+<sc-for list="{{keys}}" as="k" hint-placeholder-count="12">
+<div style="display:flex;align-items:center;justify-content:space-between;min-height:32px;border-bottom:1px solid #2b3035;font-size:13px"><dt style="color:#dee2e6">{{k.a}}</dt><dd style="margin:0"><kbd style="padding:2px 7px;border:1px solid #495057;border-radius:4px;background:#101215;color:#f8f9fa;font-size:12px">{{k.k}}</kbd></dd></div>
+</sc-for>
+</dl>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+renderVals() {
+const pal = [['#0ea5e9','#6366f1'],['#f59e0b','#ef4444'],['#10b981','#06b6d4'],['#a855f7','#ec4899'],['#f97316','#facc15'],['#14b8a6','#3b82f6'],['#64748b','#334155'],['#84cc16','#22c55e']];
+const mk=(n,off)=>Array.from({length:n},(_,i)=>({style:'background:linear-gradient('+(120+i*23)+'deg,'+pal[(i+off)%8][0]+','+pal[(i+off)%8][1]+');'}));
+const brand=mk(4,2); brand[1].style+='outline:3px solid #0f766e;outline-offset:2px;';
+return {
+skeleton:Array.from({length:9},(_,i)=>({i})),
+dark:mk(8,0),
+brand,
+keys:[{a:'Play / pause slideshow',k:'Space'},{a:'Previous / next',k:'← →'},{a:'First / last',k:'Home End'},{a:'Zoom in',k:'+'},{a:'Zoom out',k:'-'},{a:'Fit and reset',k:'0'},{a:'Actual size',k:'1'},{a:'Rotate left',k:'['},{a:'Rotate right',k:']'},{a:'Details panel',k:'I'},{a:'Fullscreen',k:'F'},{a:'Close',k:'Esc'}]
+};
+}
+}
+</script>
+</body>
+</html>
