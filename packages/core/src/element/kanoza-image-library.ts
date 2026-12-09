@@ -3,8 +3,11 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { GalleryController, type GalleryState } from '../core/gallery-controller.js';
 import { countText, pageWindow } from '../core/paging.js';
+import { createSource } from '../providers/registry.js';
 import { StaticImageProvider } from '../providers/static-provider.js';
-import type { ImageInput, ImageItem, ImageProvider } from '../types.js';
+import { ThumbTemplateProvider } from '../providers/thumb-template.js';
+import { ImageLibraryError } from '../errors.js';
+import type { ImageInput, ImageItem, ImageProvider, ResolvedUrl } from '../types.js';
 import { mergeKeymap, type KeymapOverrides } from '../viewer/keymap.js';
 import { DEFAULT_METADATA_FIELDS } from '../viewer/metadata.js';
 import { ViewerController, type ViewerSettings } from '../viewer/viewer-controller.js';
@@ -19,6 +22,21 @@ const DENSITIES: ReadonlyArray<readonly [Density, keyof Labels]> = [
   ['md', 'medium'],
   ['lg', 'large'],
 ];
+/** Changing any of these rebuilds the source and reloads the grid. */
+const SOURCE_PROPS = [
+  'items',
+  'provider',
+  'source',
+  'endpoint',
+  'sasToken',
+  'publicBaseUrl',
+  'imageTypes',
+  'thumbTemplate',
+  'urlResolver',
+  'listUrlResolver',
+  'pageSize',
+  'folder',
+] as const;
 const SEARCH_DEBOUNCE_MS = 250;
 const EAGER_IMAGES = 6;
 
@@ -30,6 +48,14 @@ export class KanozaImageLibrary extends LitElement {
   static override properties = {
     items: { attribute: false },
     provider: { attribute: false },
+    source: { type: String },
+    endpoint: { type: String },
+    sasToken: { type: String, attribute: 'sas-token' },
+    publicBaseUrl: { type: String, attribute: 'public-base-url' },
+    imageTypes: { type: String, attribute: 'image-types' },
+    thumbTemplate: { type: String, attribute: 'thumb-template' },
+    urlResolver: { attribute: false },
+    listUrlResolver: { attribute: false },
     labels: { attribute: false },
     folder: { type: String },
     pageSize: { type: Number, attribute: 'page-size' },
@@ -67,6 +93,15 @@ export class KanozaImageLibrary extends LitElement {
 
   declare items: readonly ImageInput[] | undefined;
   declare provider: ImageProvider | undefined;
+  /** Built-in source by name (`s3`, `azure`), configured with the attributes below. */
+  declare source: string | undefined;
+  declare endpoint: string | undefined;
+  declare sasToken: string | undefined;
+  declare publicBaseUrl: string | undefined;
+  declare imageTypes: string | undefined;
+  declare thumbTemplate: string | undefined;
+  declare urlResolver: ((key: string) => string | ResolvedUrl | Promise<string | ResolvedUrl>) | undefined;
+  declare listUrlResolver: ((url: string) => string | Promise<string>) | undefined;
   declare labels: Partial<Labels> | undefined;
   declare folder: string;
   declare pageSize: number;
@@ -101,6 +136,8 @@ export class KanozaImageLibrary extends LitElement {
   private readonly onSchemeChange = (): void => this.applyTheme();
   private ready = false;
   private shownPage = 1;
+  private startToken = 0;
+  private readonly retried = new Set<string>();
 
   constructor() {
     super();
@@ -240,12 +277,9 @@ export class KanozaImageLibrary extends LitElement {
 
   // --- Lifecycle ----------------------------------------------------------------------------
   protected override willUpdate(changed: PropertyValues<this>): void {
-    if (this.viewer && (changed.has('items') || changed.has('provider') || changed.has('pageSize') || changed.has('folder'))) {
-      this.viewer.close();
-    }
-    if (changed.has('items') || changed.has('provider') || changed.has('pageSize') || changed.has('folder')) {
-      this.start();
-    }
+    const sourceChanged = SOURCE_PROPS.some((name) => changed.has(name));
+    if (this.viewer && sourceChanged) this.viewer.close();
+    if (sourceChanged) this.start();
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -257,11 +291,33 @@ export class KanozaImageLibrary extends LitElement {
   private start(): void {
     this.controller?.dispose();
     this.controller = undefined;
-    const provider = this.provider ?? (this.items ? new StaticImageProvider(this.items) : undefined);
-    if (!provider) return;
+    const token = ++this.startToken;
+    if (this.provider) return this.begin(this.provider);
+    if (this.source) {
+      createSource(this.source, {
+        endpoint: this.endpoint,
+        sasToken: this.sasToken,
+        publicBaseUrl: this.publicBaseUrl,
+        imageTypes: this.imageTypes,
+        urlResolver: this.urlResolver,
+        listUrlResolver: this.listUrlResolver,
+      }).then(
+        (provider) => token === this.startToken && this.begin(provider),
+        (error: unknown) => token === this.startToken && this.fail(error),
+      );
+      return;
+    }
+    if (this.items) this.begin(new StaticImageProvider(this.items));
+  }
+
+  private begin(source: ImageProvider): void {
+    const provider = this.thumbTemplate
+      ? new ThumbTemplateProvider(source, this.thumbTemplate, this.publicBaseUrl ?? this.endpoint)
+      : source;
     this.ready = false;
     this.shownPage = 1;
     this.broken = new Set();
+    this.retried.clear();
     this.focusIndex = 0;
     this.controller = new GalleryController(
       provider,
@@ -269,6 +325,20 @@ export class KanozaImageLibrary extends LitElement {
       (state) => this.onState(state),
     );
     void this.controller.load();
+  }
+
+  private fail(error: unknown): void {
+    this.onState({
+      status: 'error',
+      folder: this.folder,
+      page: 1,
+      pageSize: this.pageSize,
+      query: '',
+      folders: [],
+      items: [],
+      hasMore: false,
+      error: error instanceof ImageLibraryError ? error : new ImageLibraryError('LIST_FAILED', 'Could not set up the image source.', { cause: error }),
+    });
   }
 
   private onState(next: GalleryState): void {
@@ -345,8 +415,19 @@ export class KanozaImageLibrary extends LitElement {
     );
   }
 
-  private markBroken(id: string): void {
-    this.broken = new Set(this.broken).add(id);
+  /** A failed image gets one chance with fresh URLs (signed sources) before it is shown as broken. */
+  private async onImageError(item: ImageItem): Promise<void> {
+    if (!this.retried.has(item.id)) {
+      this.retried.add(item.id);
+      const fresh = await this.controller?.refreshItem(item.id);
+      if (fresh && (fresh.src !== item.src || fresh.thumb !== item.thumb)) return; // the grid re-renders with the new URL
+    }
+    this.broken = new Set(this.broken).add(item.id);
+    if (item.expiresAt && Date.parse(item.expiresAt) <= Date.now()) {
+      this.dispatchEvent(
+        new CustomEvent('kanoza-error', { detail: { code: 'EXPIRED', message: 'An image link has expired. Get a fresh one.' } }),
+      );
+    }
   }
 
   // --- Rendering ----------------------------------------------------------------------------
@@ -517,7 +598,7 @@ export class KanozaImageLibrary extends LitElement {
               loading=${index < EAGER_IMAGES ? 'eager' : 'lazy'}
               fetchpriority=${index < EAGER_IMAGES ? 'high' : 'auto'}
               decoding="async"
-              @error=${() => this.markBroken(item.id)}
+              @error=${() => void this.onImageError(item)}
             />
           </button>
         </li>`,

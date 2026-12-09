@@ -1,13 +1,6 @@
-/** Timer functions, injected so the slideshow can be tested with fake timers. */
-export interface Timers {
-  setTimeout(callback: () => void, ms: number): unknown;
-  clearTimeout(handle: unknown): void;
-}
+import { browserTimers, type Timers } from '../core/timers.js';
 
-export const browserTimers: Timers = {
-  setTimeout: (callback, ms) => globalThis.setTimeout(callback, ms),
-  clearTimeout: (handle) => globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>),
-};
+export { browserTimers, type Timers };
 
 export const MIN_INTERVAL_MS = 1000;
 

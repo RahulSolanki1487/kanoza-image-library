@@ -2,6 +2,12 @@ export { KanozaImageLibrary, type Density, type ThemeMode } from './element/kano
 export { defineKanozaImageLibrary } from './define.js';
 export { defaultLabels, type Labels } from './element/labels.js';
 export { StaticImageProvider } from './providers/static-provider.js';
+export { S3Provider, type S3Options } from './providers/s3-provider.js';
+export { AzureBlobProvider, type AzureBlobOptions } from './providers/azure-provider.js';
+export { ThumbTemplateProvider } from './providers/thumb-template.js';
+export { registerSource, type ProviderFactory, type SourceConfig } from './providers/registry.js';
+export { extensionFilter, type ImageFilter } from './providers/cloud-listing.js';
+export type { Fetcher } from './providers/cloud-http.js';
 export { ImageLibraryError } from './errors.js';
 export { isAllowedImageUrl, titleFromUrl } from './core/url.js';
 export type {
@@ -12,6 +18,7 @@ export type {
   ImagePage,
   ImageProvider,
   ImageQuery,
+  ResolvedUrl,
 } from './types.js';
 export { defaultKeymap, mergeKeymap, type Keymap, type KeymapOverrides, type ViewerAction } from './viewer/keymap.js';
 export { readExif, fetchExif, type ExifInfo } from './viewer/exif.js';

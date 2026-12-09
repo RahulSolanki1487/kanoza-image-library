@@ -36,6 +36,15 @@ import '@kanoza/image-library/define'; // registers <kanoza-image-library>
 | `hide-search`, `hide-folders` | boolean | false | Hide parts |
 | `show-count` | boolean | true | Show "Showing 1–24 of 137 images" |
 | `labels` | `Partial<Labels>` | English | Translate all text |
+| `source` | `'s3'` or `'azure'` | none | Built-in cloud source (loaded on demand); see [Cloud sources](#cloud-sources) |
+| `endpoint` | string | none | S3 bucket URL, or Azure container URL (a container SAS URL works) |
+| `sas-token` | string | none | Azure SAS token (`sp=rl`); the token's `se=` expiry is read automatically |
+| `public-base-url` | string | endpoint | Where S3 images are served from, if not the endpoint |
+| `image-types` | string | `jpg,jpeg,png,gif,webp,avif,svg` | Which extensions count as images |
+| `thumb-template` | string | none | Pre-made thumbnails, e.g. `{base}/_thumbs/320/{key}.webp` (`{base}`, `{key}`, `{name}`) |
+| `urlResolver` | `(key) => string or { src, expiresAt }` | none | S3: your own (presigned) URL for each key |
+| `listUrlResolver` | `(url) => string` | none | S3: sign the listing request, for buckets that are not publicly listable |
+| `folder` | string | `""` | Folder (key prefix) to start in |
 | `show-metadata` | boolean | false | Open the viewer with the details panel showing |
 | `hide-metadata` | boolean | false | Remove the details panel and its button |
 | `metadata-fields` | `string[]` | name, format, size, dimensions, modified, path | Fields to list; any key of `item.metadata` also works |
@@ -73,3 +82,25 @@ Or at build time with Sass:
 ```
 
 Class names starting with `kz-` are public API. See `docs/architecture.md` (Theming and rebranding) for the token list.
+
+## Cloud sources
+
+No SDKs and no secrets in the browser: the component calls the storage list API directly and only accepts public or time-limited URLs. For private data use an HTTP backend instead.
+
+```html
+<!-- Public (or publicly listable) S3 bucket, S3-compatible stores such as MinIO too -->
+<kanoza-image-library source="s3" endpoint="https://my-bucket.s3.eu-west-1.amazonaws.com"></kanoza-image-library>
+
+<!-- Azure container with a read+list SAS -->
+<kanoza-image-library source="azure" endpoint="https://acct.blob.core.windows.net/images" sas-token="sv=...&sp=rl&se=...&sig=..."></kanoza-image-library>
+```
+
+- **Folders** are key prefixes; the breadcrumb and folder buttons navigate them. Totals are unknown, so the grid shows "Showing 1–24" with next/previous until the end is reached.
+- **Filtering and search** happen client side on the names listed, and each page keeps listing until it is full (up to 10 requests), because storage cannot filter by type.
+- **Expiring links**: images with an `expiresAt` (Azure reads it from `se=`; for S3 return it from `urlResolver`) are renewed one minute early through the provider's `refresh`. For Azure pass `sasToken` as a function from code (`import { AzureBlobProvider }`) to mint fresh tokens. An image that fails gets one refresh before it shows as broken, and `kanoza-error` fires with code `EXPIRED` if its link has lapsed.
+- **Errors** arrive as `kanoza-error` with `code`: `CORS` (blocked or unreachable), `EXPIRED`, `LIST_FAILED`.
+- **Your own source**: `registerSource('name', async (config) => provider)` adds a `source` name; or set the `provider` property.
+
+Bucket setup: allow `GET, HEAD` from your site in the CORS rules (S3: also expose `ETag`), and allow listing publicly or hand out a presigned/SAS URL.
+
+Try it without a cloud account: `npm run mock-cloud` serves a fake bucket and container on port 9100, and the React demo's source picker points at it.
