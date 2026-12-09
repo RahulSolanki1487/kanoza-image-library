@@ -12,13 +12,18 @@ A lightweight image gallery and viewer web component for **Angular, React and Vu
 | --- | --- |
 | ![The viewer](docs/screenshots/viewer.png) | ![The viewer with the details panel open](docs/screenshots/viewer-details.png) |
 
-**Carousel layout** (`viewer-layout="carousel"`): one big image, a scrolling thumbnail strip, details on the right. Set `layout="carousel"` to show it on the page itself instead of in a popup.
+**Carousel layout**: one big image, a scrolling thumbnail strip, all controls in a top strip and details on the right. Two ways to use it:
 
-![The carousel viewer layout](docs/screenshots/viewer-carousel.png)
+- `layout="carousel"` turns the page itself into the carousel, with no popup. Search, folders and paging keep working.
+- `viewer-layout="carousel"` keeps the grid and opens the carousel in the popup viewer.
 
-| Phone viewer | Phone carousel |
-| --- | --- |
-| ![Viewer on a phone](docs/screenshots/mobile-viewer.png) | ![Carousel viewer on a phone](docs/screenshots/mobile-carousel.png) |
+![The carousel on the page (layout="carousel")](docs/screenshots/carousel-page.png)
+
+![The carousel viewer popup (viewer-layout="carousel")](docs/screenshots/viewer-carousel.png)
+
+| Phone viewer | Phone carousel viewer | Phone carousel on the page |
+| --- | --- | --- |
+| ![Viewer on a phone](docs/screenshots/mobile-viewer.png) | ![Carousel viewer on a phone](docs/screenshots/mobile-carousel.png) | ![Carousel on the page, on a phone](docs/screenshots/mobile-carousel-page.png) |
 
 _Photos in the screenshots and sample apps are from Wikimedia Commons, CC0 or public domain; credits in [apps/demo-shared/public/images/CREDITS.md](apps/demo-shared/public/images/CREDITS.md)._
 
