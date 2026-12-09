@@ -164,7 +164,7 @@ Global tokens come first; per-part tokens default to `null`, which means "use th
 | Toolbar buttons | `tool-bg`, `tool-color`, `tool-border-color`, `tool-hover-bg`, `tool-pressed-bg`, `tool-pressed-color`, `tool-radius` |
 | Pager | `pager-bg`, `pager-color`, `pager-border-color`, `pager-hover-bg`, `pager-active-bg`, `pager-active-color`, `pager-active-border-color`, `pager-disabled-color` |
 | Empty and error states | `state-color`, `state-error-bg`, `state-error-border-color`, `state-error-color`, `skeleton-cell-bg` |
-| Viewer overlay and bar | `overlay-bg`, `viewer-bar-bg`, `viewer-bar-border-color`, `viewer-bar-color`, `viewer-muted-color`, `viewer-focus-ring-color` |
+| Viewer overlay and bar | `overlay-bg`, `viewer-backdrop`, `viewer-bar-bg`, `viewer-bar-border-color`, `viewer-bar-color`, `viewer-muted-color`, `viewer-focus-ring-color` |
 | Viewer buttons | `viewer-tool-bg`, `viewer-tool-color`, `viewer-tool-border-color`, `viewer-tool-hover-bg`, `viewer-tool-pressed-bg`, `viewer-tool-pressed-color`, `viewer-tool-radius` |
 | Viewer stage | `stage-bg`, `stage-image-radius`, `stage-image-shadow` |
 | Previous/next buttons | `nav-bg`, `nav-color`, `nav-border-color`, `nav-hover-bg` |
