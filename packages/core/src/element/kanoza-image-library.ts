@@ -470,6 +470,12 @@ export class KanozaImageLibrary extends LitElement {
     ></kanoza-image-viewer>`;
   }
 
+  /** Phone control: one button steps through the density presets (small, medium, large, small…). */
+  private readonly cycleDensity = (): void => {
+    const order = DENSITIES.map(([value]) => value);
+    this.density = order[(order.indexOf(this.density) + 1) % order.length] ?? 'md';
+  };
+
   private renderToolbar(state: GalleryState, t: Labels): TemplateResult {
     const parts = state.folder.split('/').filter(Boolean);
     return html`
@@ -503,6 +509,13 @@ export class KanozaImageLibrary extends LitElement {
                 .value=${state.query}
                 @input=${this.onSearch}
               />`}
+          <button type="button" class="btn kz-tool kz-density-cycle" aria-label=${t.changeDensity} @click=${this.cycleDensity}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" />
+              <rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" />
+            </svg>
+          </button>
           <div class="kz-density" role="group" aria-label=${t.density}>
             ${DENSITIES.map(
               ([value, label]) => html`<button
@@ -629,8 +642,8 @@ export class KanozaImageLibrary extends LitElement {
         ? nothing
         : pageWindow(state.page, pages).map((token) =>
             token === '…'
-              ? html`<li class="page-item disabled" aria-hidden="true"><span class="page-link">…</span></li>`
-              : html`<li class="page-item${token === state.page ? ' active' : ''}">
+              ? html`<li class="page-item kz-pager__num disabled" aria-hidden="true"><span class="page-link">…</span></li>`
+              : html`<li class="page-item kz-pager__num${token === state.page ? ' active' : ''}">
                   <button
                     type="button"
                     class="page-link"
@@ -645,6 +658,7 @@ export class KanozaImageLibrary extends LitElement {
     return html`<nav aria-label=${t.pagination}>
       <ul class="pagination kz-pager">
         ${item(state.page <= 1, t.previous, () => void this.goToPage(state.page - 1))} ${numbered}
+        <li class="kz-pager__status" aria-hidden="true">${t.pageStatus(state.page, pages)}</li>
         ${item(!state.hasMore, t.next, () => void this.goToPage(state.page + 1))}
       </ul>
     </nav>`;
