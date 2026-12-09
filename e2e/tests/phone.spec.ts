@@ -26,7 +26,7 @@ for (const framework of frameworkNames) {
     expect(await columns()).toBe(3);
 
     const pager = page.getByRole('navigation', { name: 'Pagination' });
-    await expect(pager.getByText('Page 1 of 3')).toBeVisible();
+    await expect(pager.getByText('Page 1 of 2')).toBeVisible();
     await expect(pager.getByRole('button', { name: 'Previous' })).toBeDisabled();
     await expect(pager.getByRole('button', { name: 'Next' })).toBeEnabled();
     await expect(pager.locator('.kz-pager__num').first()).toBeHidden();

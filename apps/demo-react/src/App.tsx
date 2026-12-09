@@ -75,7 +75,7 @@ export function App() {
           source={props.source}
           endpoint={props.endpoint}
           sasToken={props.sasToken}
-          pageSize={24}
+          pageSize={12}
           showMetadata={metadata}
           viewerLayout={layout}
           slideshowInterval={3000}

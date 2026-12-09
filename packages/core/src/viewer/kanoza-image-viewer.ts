@@ -95,6 +95,7 @@ export class KanozaImageViewer extends LitElement {
   private preloaded = new Map<string, HTMLImageElement>();
   private exifRequest = 0;
   private stripIndex = -1;
+  private observedStage: HTMLElement | undefined;
   private readonly onVisibility = (): void => {
     if (document.hidden) this.show?.hold('hidden');
     else this.show?.release('hidden');
@@ -151,23 +152,34 @@ export class KanozaImageViewer extends LitElement {
   }
 
   protected override firstUpdated(): void {
+    this.attach();
+    if (this.autostart) this.show?.start();
+  }
+
+  /**
+   * Open the dialog and watch the stage. Also runs after a page change: the viewer renders nothing while the
+   * next page loads, which removes the dialog, so the new one has to be opened again and measured.
+   */
+  private attach(): void {
     const dialog = this.dialog;
-    if (dialog && !dialog.open) {
+    if (dialog && !dialog.open && this.snapshot?.open !== false) {
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
     }
     const stage = this.querySelector<HTMLElement>('.kz-viewer__stage');
-    if (stage) {
+    if (stage && stage !== this.observedStage) {
+      this.observedStage = stage;
+      this.resizer?.disconnect();
       this.measure(stage);
       if (typeof ResizeObserver === 'function') {
         this.resizer = new ResizeObserver(() => this.measure(stage));
         this.resizer.observe(stage);
       }
     }
-    if (this.autostart) this.show?.start();
   }
 
   protected override updated(): void {
+    this.attach();
     const state = this.snapshot;
     const item = this.controller?.item;
     if (state?.open && item) {

@@ -1,4 +1,4 @@
-// Regenerates the README screenshots in docs/screenshots from the React sample app.
+// Regenerates the README screenshots in docs/screenshots from the React sample app with the CC0 / public-domain photos in apps/demo-shared/public/images.
 // Run after `npm run build && npm run build:demos`:  npm run screenshots
 // Set PW_CHANNEL=msedge to use an installed Edge instead of Playwright's Chromium.
 import { spawn } from 'node:child_process';
@@ -10,7 +10,6 @@ import { chromium } from '@playwright/test';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = join(root, 'docs', 'screenshots');
 const APP = 'http://localhost:5173/';
-const MOCK_API = 'http://localhost:9100/api/images';
 
 /** Starts a process and resolves once `url` answers; the returned function stops it. */
 async function serve(command, args, cwd, url) {
@@ -23,18 +22,21 @@ async function serve(command, args, cwd, url) {
   throw new Error(`${url} did not start`);
 }
 
+// `element: true` captures just the component (no sample-app header); the others are the whole viewport.
 const shots = [
-  { name: 'grid-light', query: `api=${encodeURIComponent(MOCK_API)}`, size: { width: 1200, height: 820 } },
-  { name: 'grid-dark', query: `api=${encodeURIComponent(MOCK_API)}&mode=dark`, size: { width: 1200, height: 820 } },
-  { name: 'grid-brand', query: `api=${encodeURIComponent(MOCK_API)}&theme=brand`, size: { width: 1200, height: 820 } },
+  { name: 'grid-light', query: '', size: { width: 1200, height: 900 }, element: true },
+  { name: 'grid-dark', query: 'mode=dark', size: { width: 1200, height: 900 }, element: true },
+  { name: 'grid-brand', query: 'theme=brand', size: { width: 1200, height: 900 }, element: true },
   { name: 'viewer', query: 'open=3', size: { width: 1200, height: 820 }, viewer: true },
   { name: 'viewer-details', query: 'open=3&metadata=1', size: { width: 1200, height: 820 }, viewer: true },
-  { name: 'mobile', query: 'theme=brand', size: { width: 390, height: 780 } },
+  { name: 'viewer-carousel', query: 'layout=carousel&open=3&metadata=1', size: { width: 1440, height: 900 }, viewer: true },
+  { name: 'mobile', query: 'theme=brand', size: { width: 390, height: 780 }, element: true },
+  { name: 'mobile-viewer', query: 'open=3&metadata=1', size: { width: 390, height: 780 }, viewer: true },
+  { name: 'mobile-carousel', query: 'layout=carousel&open=3&metadata=1', size: { width: 390, height: 844 }, viewer: true },
 ];
 
 await mkdir(outDir, { recursive: true });
 const stops = [
-  await serve('node', ['tools/mock-cloud/server.mjs'], root, MOCK_API),
   await serve('npx', ['vite', 'preview', '--port', '5173', '--strictPort'], join(root, 'apps/demo-react'), APP),
 ];
 const browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
@@ -44,7 +46,10 @@ try {
     await page.goto(`${APP}?${shot.query}`);
     await page.waitForSelector(shot.viewer ? '.kz-viewer img' : '.kz-cell img');
     await page.waitForLoadState('networkidle');
-    await page.screenshot({ path: join(outDir, `${shot.name}.png`) });
+    await page.waitForTimeout(600); // let the viewer's strip and image settle
+    const path = join(outDir, `${shot.name}.png`);
+    if (shot.element) await page.locator('kanoza-image-library').screenshot({ path });
+    else await page.screenshot({ path });
     console.log(`wrote docs/screenshots/${shot.name}.png`);
     await page.close();
   }

@@ -17,6 +17,7 @@
             "prerender": false,
             "ssr": false,
             "tsConfig": "tsconfig.app.json",
+            "assets": [{ "glob": "**/*", "input": "../demo-shared/public" }],
             "stylePreprocessorOptions": { "includePaths": ["../../node_modules"] },
             "styles": [
               "../../node_modules/bootstrap/dist/css/bootstrap.min.css",

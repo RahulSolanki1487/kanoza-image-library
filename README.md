@@ -12,6 +12,16 @@ A lightweight image gallery and viewer web component for **Angular, React and Vu
 | --- | --- |
 | ![The viewer](docs/screenshots/viewer.png) | ![The viewer with the details panel open](docs/screenshots/viewer-details.png) |
 
+**Carousel layout** (`viewer-layout="carousel"`): one big image, a scrolling thumbnail strip, details on the right.
+
+![The carousel viewer layout](docs/screenshots/viewer-carousel.png)
+
+| Phone viewer | Phone carousel |
+| --- | --- |
+| ![Viewer on a phone](docs/screenshots/mobile-viewer.png) | ![Carousel viewer on a phone](docs/screenshots/mobile-carousel.png) |
+
+_Photos in the screenshots and sample apps are from Wikimedia Commons, CC0 or public domain; credits in [apps/demo-shared/public/images/CREDITS.md](apps/demo-shared/public/images/CREDITS.md)._
+
 ## Quick start
 
 ```bash
