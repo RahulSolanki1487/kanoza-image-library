@@ -1,0 +1,36 @@
+{
+  "name": "list-heic",
+  "description": "A format browsers usually cannot show is still listed, with its content type, so the viewer can offer a download.",
+  "request": {
+    "method": "GET",
+    "path": "/api/images",
+    "query": {
+      "path": "nature/raw",
+      "page": "1",
+      "pageSize": "24"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "folders": [],
+      "items": [
+        {
+          "id": "nature/raw/IMG_0042.heic",
+          "title": "IMG_0042",
+          "src": "/api/images/file?path=nature%2Fraw%2FIMG_0042.heic",
+          "contentType": "image/heic"
+        }
+      ],
+      "page": 1,
+      "pageSize": 24,
+      "totalCount": 1
+    }
+  },
+  "expect": {
+    "itemIds": [
+      "nature/raw/IMG_0042.heic"
+    ],
+    "totalCount": 1
+  }
+}

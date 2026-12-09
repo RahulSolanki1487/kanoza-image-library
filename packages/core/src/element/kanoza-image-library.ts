@@ -32,6 +32,8 @@ const SOURCE_PROPS = [
   'publicBaseUrl',
   'imageTypes',
   'thumbTemplate',
+  'withCredentials',
+  'requestHeaders',
   'urlResolver',
   'listUrlResolver',
   'pageSize',
@@ -54,6 +56,8 @@ export class KanozaImageLibrary extends LitElement {
     publicBaseUrl: { type: String, attribute: 'public-base-url' },
     imageTypes: { type: String, attribute: 'image-types' },
     thumbTemplate: { type: String, attribute: 'thumb-template' },
+    withCredentials: { type: Boolean, attribute: 'with-credentials' },
+    requestHeaders: { attribute: false },
     urlResolver: { attribute: false },
     listUrlResolver: { attribute: false },
     labels: { attribute: false },
@@ -93,13 +97,15 @@ export class KanozaImageLibrary extends LitElement {
 
   declare items: readonly ImageInput[] | undefined;
   declare provider: ImageProvider | undefined;
-  /** Built-in source by name (`s3`, `azure`), configured with the attributes below. */
+  /** Built-in source by name (`s3`, `azure`, `http`), configured with the attributes below. */
   declare source: string | undefined;
   declare endpoint: string | undefined;
   declare sasToken: string | undefined;
   declare publicBaseUrl: string | undefined;
   declare imageTypes: string | undefined;
   declare thumbTemplate: string | undefined;
+  declare withCredentials: boolean;
+  declare requestHeaders: ((url: string) => Record<string, string> | Promise<Record<string, string>>) | undefined;
   declare urlResolver: ((key: string) => string | ResolvedUrl | Promise<string | ResolvedUrl>) | undefined;
   declare listUrlResolver: ((url: string) => string | Promise<string>) | undefined;
   declare labels: Partial<Labels> | undefined;
@@ -142,6 +148,7 @@ export class KanozaImageLibrary extends LitElement {
   constructor() {
     super();
     this.folder = '';
+    this.withCredentials = false;
     this.pageSize = 24;
     this.columns = 'auto';
     this.fit = 'cover';
@@ -299,6 +306,8 @@ export class KanozaImageLibrary extends LitElement {
         sasToken: this.sasToken,
         publicBaseUrl: this.publicBaseUrl,
         imageTypes: this.imageTypes,
+        withCredentials: this.withCredentials,
+        requestHeaders: this.requestHeaders,
         urlResolver: this.urlResolver,
         listUrlResolver: this.listUrlResolver,
       }).then(

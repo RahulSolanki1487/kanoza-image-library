@@ -1,6 +1,7 @@
 import { LitElement, html, nothing, svg, type PropertyValues, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { keyed } from 'lit/directives/keyed.js';
+import { isBrowserUnsupported } from '../core/format.js';
 import { defaultLabels, type Labels } from '../element/labels.js';
 import type { ExifInfo } from './exif.js';
 import { defaultKeymap, resolveAction, shortcutRows, type Keymap, type ViewerAction } from './keymap.js';
@@ -523,6 +524,7 @@ export class KanozaImageViewer extends LitElement {
       ${state.load === 'error'
         ? html`<div class="kz-state kz-viewer__error" role="alert">
             <strong>${t.previewUnavailable}</strong>
+            ${isBrowserUnsupported(item) ? html`<span>${t.previewUnsupported}</span>` : nothing}
             <button type="button" class="kz-viewer__link" @click=${() => this.perform('download')}>${t.download}</button>
           </div>`
         : html`<img

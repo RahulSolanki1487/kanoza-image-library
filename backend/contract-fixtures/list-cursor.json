@@ -1,0 +1,36 @@
+{
+  "name": "list-cursor",
+  "description": "A cloud-backed server that cannot count: it returns nextToken instead of totalCount and the client sends it back as token.",
+  "request": {
+    "method": "GET",
+    "path": "/api/images",
+    "query": {
+      "path": "city",
+      "page": "1",
+      "pageSize": "1"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "folders": [],
+      "items": [
+        {
+          "id": "city/bridge.jpg",
+          "title": "bridge",
+          "src": "/api/images/file?path=city%2Fbridge.jpg",
+          "contentType": "image/jpeg"
+        }
+      ],
+      "page": 1,
+      "pageSize": 1,
+      "nextToken": "opaque-cursor-1"
+    }
+  },
+  "expect": {
+    "itemIds": [
+      "city/bridge.jpg"
+    ],
+    "nextCursor": "opaque-cursor-1"
+  }
+}

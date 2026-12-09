@@ -4,6 +4,8 @@ export { defaultLabels, type Labels } from './element/labels.js';
 export { StaticImageProvider } from './providers/static-provider.js';
 export { S3Provider, type S3Options } from './providers/s3-provider.js';
 export { AzureBlobProvider, type AzureBlobOptions } from './providers/azure-provider.js';
+export { HttpImageProvider, type HttpProviderOptions } from './providers/http-provider.js';
+export { isBrowserUnsupported } from './core/format.js';
 export { ThumbTemplateProvider } from './providers/thumb-template.js';
 export { registerSource, type ProviderFactory, type SourceConfig } from './providers/registry.js';
 export { extensionFilter, type ImageFilter } from './providers/cloud-listing.js';

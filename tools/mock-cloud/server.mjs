@@ -12,5 +12,6 @@ createServer((request, response) => {
 }).listen(port, () => {
   console.log(`Mock cloud on http://localhost:${port}`);
   console.log(`  S3:    endpoint=http://localhost:${port}/s3`);
+  console.log(`  HTTP:  source=http endpoint=http://localhost:${port}/api/images`);
   console.log(`  Azure: endpoint=http://localhost:${port}/azure/images  sas-token=sv=2022-11-02&sp=rl&se=2099-01-01T00:00:00Z&sig=demo`);
 });

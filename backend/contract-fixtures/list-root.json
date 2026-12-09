@@ -1,0 +1,58 @@
+{
+  "name": "list-root",
+  "description": "Root folder: sub-folders with image counts, then images, sorted by name; total known.",
+  "request": {
+    "method": "GET",
+    "path": "/api/images",
+    "query": {
+      "path": "",
+      "page": "1",
+      "pageSize": "24"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "folders": [
+        {
+          "id": "city/",
+          "name": "city",
+          "count": 1
+        },
+        {
+          "id": "nature/",
+          "name": "nature",
+          "count": 3
+        }
+      ],
+      "items": [
+        {
+          "id": "cover.jpg",
+          "title": "cover",
+          "src": "/api/images/file?path=cover.jpg",
+          "contentType": "image/jpeg"
+        },
+        {
+          "id": "logo.svg",
+          "title": "logo",
+          "src": "/api/images/file?path=logo.svg",
+          "contentType": "image/svg+xml"
+        }
+      ],
+      "page": 1,
+      "pageSize": 24,
+      "totalCount": 2
+    }
+  },
+  "expect": {
+    "folderIds": [
+      "city/",
+      "nature/"
+    ],
+    "itemIds": [
+      "cover.jpg",
+      "logo.svg"
+    ],
+    "totalCount": 2
+  }
+}

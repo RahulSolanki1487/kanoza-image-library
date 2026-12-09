@@ -6,6 +6,8 @@
 //                     GET {origin}/s3/{key}
 //   Azure container:  GET {origin}/azure/images?restype=container&comp=list&prefix=&delimiter=/&maxresults=&marker=&{sas}
 //                     GET {origin}/azure/images/{key}?{sas}
+//   HTTP contract:    GET {origin}/api/images?path=&page=&pageSize=&q=   (docs/contract.md; a pretend local disk)
+//                     GET {origin}/api/images/item?id=   and   GET {origin}/api/images/file?path=
 //
 // A SAS token is accepted when it has a `sig` and its `se` (expiry) is in the future.
 
@@ -72,6 +74,71 @@ function xml(status, body) {
   return { status, headers: { ...CORS, 'content-type': 'application/xml' }, body: `<?xml version="1.0" encoding="utf-8"?>${body}` };
 }
 
+
+// --- The HTTP contract over a pretend local disk (the tree in backend/contract-fixtures/README.md) ---
+const DISK = ['cover.jpg', 'logo.svg', 'notes.txt', 'city/bridge.jpg', 'nature/aurora.jpg', 'nature/canyon.png', 'nature/dunes.webp', 'nature/raw/IMG_0042.heic'];
+const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', heic: 'image/heic', txt: 'text/plain' };
+const extOf = (path) => path.slice(path.lastIndexOf('.') + 1).toLowerCase();
+const nameOf = (path) => path.slice(path.lastIndexOf('/') + 1);
+const byName = (a, b) => nameOf(a).toLowerCase().localeCompare(nameOf(b).toLowerCase());
+const json = (status, body) => ({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+function diskItem(path) {
+  return {
+    id: path,
+    title: nameOf(path).replace(/\.[^.]+$/, ''),
+    src: `/api/images/file?path=${encodeURIComponent(path)}`,
+    contentType: MIME[extOf(path)],
+    sizeBytes: path.length * 1000,
+    modifiedAt: MODIFIED,
+  };
+}
+
+function apiList(params) {
+  const path = (params.get('path') ?? '').replace(/^\/+/, '').replace(/\/$/, '');
+  if (path.split('/').includes('..')) return json(400, { error: 'Invalid path.' });
+  const prefix = path ? `${path}/` : '';
+  const inside = DISK.filter((file) => file.startsWith(prefix));
+  if (path && inside.length === 0) return json(404, { error: 'Folder not found.' });
+  const isImage = (file) => extOf(file) !== 'txt';
+  const folderNames = [...new Set(inside.filter((file) => file.slice(prefix.length).includes('/')).map((file) => file.slice(prefix.length).split('/')[0]))];
+  const folders = folderNames
+    .sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))
+    .map((name) => ({
+      id: `${prefix}${name}/`,
+      name,
+      count: inside.filter((file) => file.startsWith(`${prefix}${name}/`) && !file.slice(prefix.length + name.length + 1).includes('/') && isImage(file)).length,
+    }));
+  const needle = (params.get('q') ?? '').toLowerCase();
+  const matches = inside
+    .filter((file) => !file.slice(prefix.length).includes('/') && isImage(file) && nameOf(file).toLowerCase().includes(needle))
+    .sort(byName);
+  const page = Math.max(1, Number(params.get('page') ?? 1));
+  const pageSize = Math.min(Math.max(1, Number(params.get('pageSize') ?? 24)), 200);
+  return json(200, {
+    folders: needle ? [] : folders, // a search lists matching images only
+    items: matches.slice((page - 1) * pageSize, page * pageSize).map(diskItem),
+    page,
+    pageSize,
+    totalCount: matches.length,
+  });
+}
+
+function apiResponse(path, params) {
+  if (path === '/api/images') return apiList(params);
+  if (path === '/api/images/item') {
+    const id = params.get('id') ?? '';
+    return DISK.includes(id) ? json(200, diskItem(id)) : json(404, { error: 'Image not found.' });
+  }
+  if (path === '/api/images/file') {
+    const file = params.get('path') ?? '';
+    if (!DISK.includes(file) || extOf(file) === 'txt') return json(404, { error: 'Image not found.' });
+    if (extOf(file) === 'heic') return { status: 200, headers: { ...CORS, 'content-type': 'image/heic' }, body: 'not-really-a-heic' };
+    return { status: 200, headers: { ...CORS, 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=300' }, body: svgFor(file) };
+  }
+  return undefined;
+}
+
 export function createMockCloud({ now = () => Date.now() } = {}) {
   const objects = buildObjects();
 
@@ -124,6 +191,7 @@ export function createMockCloud({ now = () => Date.now() } = {}) {
     if (method === 'OPTIONS') return { status: 204, headers: { ...CORS, 'access-control-allow-methods': 'GET, HEAD' }, body: '' };
     const params = target.searchParams;
     const path = decodeURIComponent(target.pathname);
+    if (path.startsWith('/api/')) return apiResponse(path, params) ?? json(404, { error: 'Not found.' });
     if (path === '/s3' || path === '/s3/') {
       return params.get('list-type') === '2' ? listS3(params) : xml(400, '<Error><Code>InvalidRequest</Code></Error>');
     }

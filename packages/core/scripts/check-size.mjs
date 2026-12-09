@@ -7,11 +7,12 @@ import { transformSync } from 'esbuild';
 
 // Cloud sources load on demand: a provider plus the listing helpers it shares with the other one.
 const SHARED = ['providers/cloud-http.js', 'providers/cloud-listing.js', 'providers/cloud-xml.js'];
-const CLOUD = new Set([...SHARED, 'providers/s3-provider.js', 'providers/azure-provider.js']);
+const CLOUD = new Set([...SHARED, 'providers/s3-provider.js', 'providers/azure-provider.js', 'providers/http-provider.js']);
 const BUDGETS = [
   { name: 'grid', limit: 15 * 1024, includes: (file) => !file.startsWith('viewer/') && !CLOUD.has(file) },
   { name: 'viewer (lazy)', limit: 12 * 1024, includes: (file) => file.startsWith('viewer/') },
   { name: 'S3 source (lazy)', limit: 2.5 * 1024, includes: (file) => [...SHARED, 'providers/s3-provider.js'].includes(file) },
+  { name: 'HTTP source (lazy)', limit: 2.5 * 1024, includes: (file) => ['providers/cloud-http.js', 'providers/http-provider.js'].includes(file) },
   { name: 'Azure source (lazy)', limit: 2.5 * 1024, includes: (file) => [...SHARED, 'providers/azure-provider.js'].includes(file) },
 ];
 

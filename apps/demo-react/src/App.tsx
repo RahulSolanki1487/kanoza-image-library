@@ -32,12 +32,13 @@ const brandFor = (theme: ThemeMode): React.CSSProperties =>
     '--kz-grid-gap': '1rem',
   }) as React.CSSProperties;
 
-type Source = 'array' | 's3' | 'azure';
+type Source = 'array' | 's3' | 'azure' | 'http';
 const MOCK_ORIGIN = 'http://localhost:9100'; // npm run mock-cloud
 const MOCK_SAS = 'sv=2022-11-02&sp=rl&se=2099-01-01T00:00:00Z&sig=demo';
 const SOURCES: Record<Source, { label: string; props: Record<string, string | undefined> }> = {
   array: { label: 'URL array', props: {} },
   s3: { label: 'S3 bucket', props: { source: 's3', endpoint: `${MOCK_ORIGIN}/s3` } },
+  http: { label: 'HTTP backend', props: { source: 'http', endpoint: new URLSearchParams(window.location.search).get('api') ?? `${MOCK_ORIGIN}/api/images` } },
   azure: { label: 'Azure container', props: { source: 'azure', endpoint: `${MOCK_ORIGIN}/azure/images`, 'sas-token': MOCK_SAS } },
 };
 
@@ -45,7 +46,7 @@ export function App() {
   const params = new URLSearchParams(window.location.search);
   const [theme, setTheme] = useState<ThemeMode>(params.get('theme') === 'dark' ? 'dark' : 'light');
   const [branded, setBranded] = useState(params.get('brand') === '1');
-  const [source, setSource] = useState<Source>(((s) => (s === 's3' || s === 'azure' ? s : 'array'))(params.get('source')));
+  const [source, setSource] = useState<Source>(((s) => (s === 's3' || s === 'azure' || s === 'http' ? s : 'array'))(params.get('source')));
   const [error, setError] = useState('');
   const [metadata, setMetadata] = useState(params.get('metadata') === '1');
   const [selected, setSelected] = useState('Nothing selected yet');

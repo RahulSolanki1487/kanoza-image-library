@@ -1,0 +1,42 @@
+{
+  "name": "list-folder-page2",
+  "description": "Second page: the remaining image; sub-folders repeat on every page.",
+  "request": {
+    "method": "GET",
+    "path": "/api/images",
+    "query": {
+      "path": "nature",
+      "page": "2",
+      "pageSize": "2"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "folders": [
+        {
+          "id": "nature/raw/",
+          "name": "raw",
+          "count": 1
+        }
+      ],
+      "items": [
+        {
+          "id": "nature/dunes.webp",
+          "title": "dunes",
+          "src": "/api/images/file?path=nature%2Fdunes.webp",
+          "contentType": "image/webp"
+        }
+      ],
+      "page": 2,
+      "pageSize": 2,
+      "totalCount": 3
+    }
+  },
+  "expect": {
+    "itemIds": [
+      "nature/dunes.webp"
+    ],
+    "totalCount": 3
+  }
+}

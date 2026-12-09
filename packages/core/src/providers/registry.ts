@@ -10,6 +10,8 @@ export interface SourceConfig {
   imageTypes?: string | undefined;
   urlResolver?: ((key: string) => string | ResolvedUrl | Promise<string | ResolvedUrl>) | undefined;
   listUrlResolver?: ((url: string) => string | Promise<string>) | undefined;
+  withCredentials?: boolean | undefined;
+  requestHeaders?: ((url: string) => Record<string, string> | Promise<Record<string, string>>) | undefined;
   fetcher?: Fetcher | undefined;
 }
 
@@ -27,6 +29,18 @@ const factories = new Map<string, ProviderFactory>([
     async (config) => {
       const { S3Provider } = await import('./s3-provider.js');
       return new S3Provider({ ...config, endpoint: need(config.endpoint, 's3', 'endpoint') });
+    },
+  ],
+  [
+    'http',
+    async (config) => {
+      const { HttpImageProvider } = await import('./http-provider.js');
+      return new HttpImageProvider({
+        url: need(config.endpoint, 'http', 'endpoint'),
+        withCredentials: config.withCredentials,
+        requestHeaders: config.requestHeaders,
+        fetcher: config.fetcher,
+      });
     },
   ],
   [

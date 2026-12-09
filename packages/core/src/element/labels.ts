@@ -41,6 +41,7 @@ export interface Labels {
   slideshowPlaying: string;
   slideshowPaused: string;
   previewUnavailable: string;
+  previewUnsupported: string;
   shortcuts: string;
   shortcutsTitle: string;
   hintPlay: string;
@@ -93,6 +94,7 @@ export const defaultLabels: Labels = {
   slideshowPlaying: 'Slideshow playing',
   slideshowPaused: 'Slideshow paused',
   previewUnavailable: 'Preview unavailable',
+  previewUnsupported: "This file type can't be previewed in the browser. Download it to open it.",
   shortcuts: 'All shortcuts',
   shortcutsTitle: 'Keyboard shortcuts',
   hintPlay: 'Play / pause',

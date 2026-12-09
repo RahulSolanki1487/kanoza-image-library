@@ -36,12 +36,14 @@ import '@kanoza/image-library/define'; // registers <kanoza-image-library>
 | `hide-search`, `hide-folders` | boolean | false | Hide parts |
 | `show-count` | boolean | true | Show "Showing 1–24 of 137 images" |
 | `labels` | `Partial<Labels>` | English | Translate all text |
-| `source` | `'s3'` or `'azure'` | none | Built-in cloud source (loaded on demand); see [Cloud sources](#cloud-sources) |
-| `endpoint` | string | none | S3 bucket URL, or Azure container URL (a container SAS URL works) |
+| `source` | `'s3'`, `'azure'` or `'http'` | none | Built-in cloud source (loaded on demand); see [Cloud sources](#cloud-sources) |
+| `endpoint` | string | none | S3 bucket URL, Azure container URL (a container SAS URL works), or your API's list URL |
 | `sas-token` | string | none | Azure SAS token (`sp=rl`); the token's `se=` expiry is read automatically |
 | `public-base-url` | string | endpoint | Where S3 images are served from, if not the endpoint |
 | `image-types` | string | `jpg,jpeg,png,gif,webp,avif,svg` | Which extensions count as images |
 | `thumb-template` | string | none | Pre-made thumbnails, e.g. `{base}/_thumbs/320/{key}.webp` (`{base}`, `{key}`, `{name}`) |
+| `with-credentials` | boolean | false | `source="http"`: send cookies with requests |
+| `requestHeaders` | `(url) => headers` | none | `source="http"`: headers per request, e.g. a bearer token |
 | `urlResolver` | `(key) => string or { src, expiresAt }` | none | S3: your own (presigned) URL for each key |
 | `listUrlResolver` | `(url) => string` | none | S3: sign the listing request, for buckets that are not publicly listable |
 | `folder` | string | `""` | Folder (key prefix) to start in |
@@ -104,3 +106,22 @@ No SDKs and no secrets in the browser: the component calls the storage list API 
 Bucket setup: allow `GET, HEAD` from your site in the CORS rules (S3: also expose `ETag`), and allow listing publicly or hand out a presigned/SAS URL.
 
 Try it without a cloud account: `npm run mock-cloud` serves a fake bucket and container on port 9100, and the React demo's source picker points at it.
+
+## Your own backend (`source="http"`)
+
+Point the component at any server that returns the JSON in [docs/contract.md](../../docs/contract.md): a folder on disk, a database, or a proxy that signs cloud URLs for private data. Local-disk images always arrive this way; the browser never reads your disk.
+
+```html
+<kanoza-image-library source="http" endpoint="https://api.example.com/api/images" with-credentials></kanoza-image-library>
+```
+
+```js
+el.requestHeaders = () => ({ Authorization: `Bearer ${getToken()}` });
+```
+
+- Folders, search and paging follow the contract: numbered pages when the server returns `totalCount`, next/previous when it returns `nextToken`.
+- Relative `src` values resolve against the endpoint, so `/api/images/file?path=...` works across origins.
+- The response is treated as untrusted: only known fields are copied, URLs are checked (`javascript:` and friends are dropped) and a placeholder is accepted only as a plain colour.
+- Server error messages are shown as plain text (200 characters at most).
+- HEIC, TIFF and RAW files are listed; the viewer says they cannot be previewed and offers a download.
+- Reference servers in Python, C# and Java follow in a later release; `npm run mock-cloud` serves a pretend disk at `http://localhost:9100/api/images` now.

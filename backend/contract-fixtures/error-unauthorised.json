@@ -1,0 +1,21 @@
+{
+  "name": "error-unauthorised",
+  "description": "No body: the client falls back to a generic message with the status.",
+  "request": {
+    "method": "GET",
+    "path": "/api/images",
+    "query": {
+      "path": "",
+      "page": "1",
+      "pageSize": "24"
+    }
+  },
+  "response": {
+    "status": 401,
+    "body": null
+  },
+  "expect": {
+    "errorCode": "LIST_FAILED",
+    "message": "The server answered 401."
+  }
+}

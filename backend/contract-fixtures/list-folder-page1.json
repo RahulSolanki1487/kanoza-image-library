@@ -1,0 +1,52 @@
+{
+  "name": "list-folder-page1",
+  "description": "A folder, first page of two.",
+  "request": {
+    "method": "GET",
+    "path": "/api/images",
+    "query": {
+      "path": "nature",
+      "page": "1",
+      "pageSize": "2"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "folders": [
+        {
+          "id": "nature/raw/",
+          "name": "raw",
+          "count": 1
+        }
+      ],
+      "items": [
+        {
+          "id": "nature/aurora.jpg",
+          "title": "aurora",
+          "src": "/api/images/file?path=nature%2Faurora.jpg",
+          "contentType": "image/jpeg"
+        },
+        {
+          "id": "nature/canyon.png",
+          "title": "canyon",
+          "src": "/api/images/file?path=nature%2Fcanyon.png",
+          "contentType": "image/png"
+        }
+      ],
+      "page": 1,
+      "pageSize": 2,
+      "totalCount": 3
+    }
+  },
+  "expect": {
+    "folderIds": [
+      "nature/raw/"
+    ],
+    "itemIds": [
+      "nature/aurora.jpg",
+      "nature/canyon.png"
+    ],
+    "totalCount": 3
+  }
+}

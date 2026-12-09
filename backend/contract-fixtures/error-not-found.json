@@ -1,0 +1,23 @@
+{
+  "name": "error-not-found",
+  "description": "A folder that does not exist.",
+  "request": {
+    "method": "GET",
+    "path": "/api/images",
+    "query": {
+      "path": "missing",
+      "page": "1",
+      "pageSize": "24"
+    }
+  },
+  "response": {
+    "status": 404,
+    "body": {
+      "error": "Folder not found."
+    }
+  },
+  "expect": {
+    "errorCode": "LIST_FAILED",
+    "message": "Folder not found."
+  }
+}
