@@ -1,0 +1,17 @@
+@use 'sass:map';
+@use 'maps' as *;
+
+// Global token: --kz-<name> if the app sets it, else the (Sass-overridable) default.
+@function g($name) {
+  @return var(--kz-#{$name}, #{map.get($kz-globals, $name)});
+}
+
+// Part token: --kz-<specific> if set, else the Sass override for that part, else the global token.
+// The chain is written as fallbacks (never declared on an element), so an override works when set
+// on :root, on a wrapper, or on the element itself.
+@function t($specific, $global, $override: null) {
+  @if $override {
+    @return var(--kz-#{$specific}, #{$override});
+  }
+  @return var(--kz-#{$specific}, #{g($global)});
+}

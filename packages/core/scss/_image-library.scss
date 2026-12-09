@@ -1,0 +1,292 @@
+@use 'variables' as *;
+@use 'functions' as *;
+@use 'mixins' as *;
+
+// Specificity: component rules are .kz-root .kz-x (0,2,0), above Bootstrap's single classes,
+// and below nothing an app writes with two classes. No !important, no ids.
+
+kanoza-image-library.kz-root,
+.kz-root {
+  display: block;
+  box-sizing: border-box;
+  font-family: g('font');
+  color: t('root-color', 'text', $kz-root-color);
+  background: t('root-bg', 'bg', $kz-root-bg);
+  border: var(--kz-root-border-width, #{$kz-root-border-width}) solid t('root-border-color', 'border', $kz-root-border-color);
+  border-radius: var(--kz-root-radius, #{$kz-root-radius});
+  padding: var(--kz-root-padding, #{$kz-root-padding});
+}
+
+.kz-root *,
+.kz-root *::before,
+.kz-root *::after {
+  box-sizing: border-box;
+}
+
+// --- Toolbar, breadcrumb, search, density ---------------------------------------------------
+.kz-root .kz-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  background: t('toolbar-bg', 'bg', $kz-toolbar-bg);
+}
+
+.kz-root .kz-breadcrumb {
+  --bs-breadcrumb-divider-color: #{t('breadcrumb-color', 'muted', $kz-breadcrumb-color)};
+  --bs-breadcrumb-item-active-color: #{t('root-color', 'text', $kz-root-color)};
+  margin: 0;
+  padding: 0;
+  flex-wrap: wrap;
+}
+
+.kz-root .kz-breadcrumb a,
+.kz-root .kz-breadcrumb button {
+  color: t('breadcrumb-link-color', 'accent', $kz-breadcrumb-link-color);
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.kz-root .kz-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.kz-root .kz-search {
+  min-height: 2.75rem;
+  flex: 0 1 16rem;
+  width: 16rem;
+  max-width: 100%;
+  color: t('search-color', 'text', $kz-search-color);
+  background: t('search-bg', 'bg', $kz-search-bg);
+  border: 1px solid t('search-border-color', 'border', $kz-search-border-color);
+  border-radius: g('radius');
+}
+
+.kz-root .kz-search:focus {
+  border-color: t('search-focus-border-color', 'accent', $kz-search-focus-border-color);
+  outline: 2px solid t('search-focus-border-color', 'accent', $kz-search-focus-border-color);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+.kz-root .kz-density {
+  display: inline-flex;
+}
+
+.kz-root .kz-tool {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  color: t('tool-color', 'accent', $kz-tool-color);
+  background: t('tool-bg', 'bg', $kz-tool-bg);
+  border: 1px solid t('tool-border-color', 'accent', $kz-tool-border-color);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.kz-root .kz-tool:first-child {
+  border-radius: t('tool-radius', 'radius', $kz-tool-radius) 0 0 t('tool-radius', 'radius', $kz-tool-radius);
+}
+
+.kz-root .kz-tool:last-child {
+  border-radius: 0 t('tool-radius', 'radius', $kz-tool-radius) t('tool-radius', 'radius', $kz-tool-radius) 0;
+}
+
+.kz-root .kz-tool + .kz-tool {
+  margin-left: -1px;
+}
+
+.kz-root .kz-tool:hover {
+  background: t('tool-hover-bg', 'surface', $kz-tool-hover-bg);
+}
+
+.kz-root .kz-tool[aria-pressed='true'] {
+  color: t('tool-pressed-color', 'accent-contrast', $kz-tool-pressed-color);
+  background: t('tool-pressed-bg', 'accent', $kz-tool-pressed-bg);
+}
+
+// --- Count line -----------------------------------------------------------------------------
+.kz-root .kz-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+  color: t('count-color', 'muted', $kz-count-color);
+}
+
+.kz-root .kz-meta strong {
+  color: t('count-strong-color', 'text', $kz-count-strong-color);
+}
+
+// --- Folders --------------------------------------------------------------------------------
+.kz-root .kz-folders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: g('grid-gap');
+  margin-bottom: 1rem;
+}
+
+.kz-root .kz-folder {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0 1rem;
+  text-align: left;
+  color: t('folder-color', 'text', $kz-folder-color);
+  background: t('folder-bg', 'surface', $kz-folder-bg);
+  border: 1px solid t('folder-border-color', 'border', $kz-folder-border-color);
+  border-radius: t('cell-radius', 'radius', $kz-cell-radius);
+  cursor: pointer;
+}
+
+.kz-root .kz-folder:hover {
+  background: t('folder-hover-bg', 'border', $kz-folder-hover-bg);
+}
+
+.kz-root .kz-folder__icon {
+  flex: none;
+  color: t('folder-icon-color', 'accent', $kz-folder-icon-color);
+}
+
+.kz-root .kz-folder__count {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  color: g('muted');
+}
+
+// --- Grid and cells -------------------------------------------------------------------------
+@include kz-density;
+
+.kz-root .kz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--kz-cell-min, var(--kz-density-min, #{$kz-cell-min})), 1fr));
+  gap: g('grid-gap');
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kz-root .kz-grid[data-columns] {
+  grid-template-columns: repeat(var(--kz-columns), minmax(0, 1fr));
+}
+
+.kz-root .kz-cell {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: g('cell-aspect');
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  background: t('cell-bg', 'skeleton-bg', $kz-cell-bg);
+  border: var(--kz-cell-border-width, #{$kz-cell-border-width}) solid t('cell-border-color', 'border', $kz-cell-border-color);
+  border-radius: t('cell-radius', 'radius', $kz-cell-radius);
+  box-shadow: var(--kz-cell-shadow, #{$kz-cell-shadow});
+  transition: transform g('transition'), border-color g('transition');
+}
+
+.kz-root .kz-cell:hover {
+  transform: scale(g('hover-scale'));
+  border-color: t('cell-hover-border-color', 'accent', $kz-cell-hover-border-color);
+}
+
+.kz-root .kz-cell:focus-visible {
+  outline: var(--kz-cell-focus-ring-width, #{$kz-cell-focus-ring-width}) solid
+    t('cell-focus-ring-color', 'accent', $kz-cell-focus-ring-color);
+  outline-offset: 2px;
+}
+
+.kz-root .kz-cell[aria-current='true'] {
+  border-color: t('cell-selected-border-color', 'accent', $kz-cell-selected-border-color);
+}
+
+.kz-root .kz-cell__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kz-root[data-fit='contain'] .kz-cell__img {
+  object-fit: contain;
+}
+
+.kz-root .kz-cell--broken .kz-cell__img {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kz-root .kz-cell {
+    transition: none;
+  }
+
+  .kz-root .kz-cell:hover {
+    transform: none;
+  }
+}
+
+// --- Pager (Bootstrap pagination variables) ---------------------------------------------------
+.kz-root .kz-pager {
+  --bs-pagination-color: #{t('pager-color', 'accent', $kz-pager-color)};
+  --bs-pagination-bg: #{t('pager-bg', 'bg', $kz-pager-bg)};
+  --bs-pagination-border-color: #{t('pager-border-color', 'border', $kz-pager-border-color)};
+  --bs-pagination-hover-color: #{t('pager-color', 'accent', $kz-pager-color)};
+  --bs-pagination-hover-bg: #{t('pager-hover-bg', 'surface', $kz-pager-hover-bg)};
+  --bs-pagination-hover-border-color: #{t('pager-border-color', 'border', $kz-pager-border-color)};
+  --bs-pagination-focus-color: #{t('pager-color', 'accent', $kz-pager-color)};
+  --bs-pagination-focus-bg: #{t('pager-hover-bg', 'surface', $kz-pager-hover-bg)};
+  --bs-pagination-active-color: #{t('pager-active-color', 'accent-contrast', $kz-pager-active-color)};
+  --bs-pagination-active-bg: #{t('pager-active-bg', 'accent', $kz-pager-active-bg)};
+  --bs-pagination-active-border-color: #{t('pager-active-border-color', 'accent', $kz-pager-active-border-color)};
+  --bs-pagination-disabled-color: #{t('pager-disabled-color', 'muted', $kz-pager-disabled-color)};
+  --bs-pagination-disabled-bg: #{t('pager-bg', 'bg', $kz-pager-bg)};
+  --bs-pagination-disabled-border-color: #{t('pager-border-color', 'border', $kz-pager-border-color)};
+  --bs-pagination-border-radius: #{g('radius')};
+  justify-content: center;
+  margin: 1.5rem 0 0;
+}
+
+.kz-root .kz-pager .page-link {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// --- States ---------------------------------------------------------------------------------
+.kz-root .kz-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 3rem 1rem;
+  text-align: center;
+  color: t('state-color', 'muted', $kz-state-color);
+}
+
+.kz-root .kz-state--error {
+  align-items: stretch;
+  padding: 1rem;
+  text-align: left;
+  color: t('state-error-color', 'danger-text', $kz-state-error-color);
+  background: t('state-error-bg', 'danger-bg', $kz-state-error-bg);
+  border: 1px solid t('state-error-border-color', 'danger-border', $kz-state-error-border-color);
+  border-radius: g('radius');
+}
+
+.kz-root .kz-skeleton {
+  aspect-ratio: g('cell-aspect');
+  background: t('skeleton-cell-bg', 'skeleton-bg', $kz-skeleton-cell-bg);
+  border-radius: t('cell-radius', 'radius', $kz-cell-radius);
+}

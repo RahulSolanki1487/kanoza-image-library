@@ -4,26 +4,47 @@
   "description": "Lightweight image gallery and viewer web component with Azure Blob, AWS S3 and HTTP sources.",
   "license": "Apache-2.0",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/define.js",
+    "./dist/image-library.css"
+  ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./define": {
+      "types": "./dist/define.d.ts",
+      "import": "./dist/define.js"
+    },
+    "./image-library.css": "./dist/image-library.css",
+    "./scss": "./scss/_index.scss"
   },
-  "files": ["dist"],
+  "files": [
+    "dist",
+    "scss"
+  ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && npm run build:css",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "size": "node scripts/check-size.mjs"
+    "size": "node scripts/check-size.mjs",
+    "build:css": "sass scss/_index.scss dist/image-library.css --no-source-map"
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/RahulSolanki1487/kanoza-image-library.git",
     "directory": "packages/core"
   },
-  "publishConfig": { "access": "public" }
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "lit": "^3.3.3"
+  },
+  "devDependencies": {
+    "sass": "^1.109.0"
+  }
 }

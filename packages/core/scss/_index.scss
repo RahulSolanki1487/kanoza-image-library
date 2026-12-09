@@ -1,0 +1,5 @@
+// Entry point: `@use "@kanoza/image-library/scss";` or `@use "@kanoza/image-library/scss" with (...)`.
+// Variables are forwarded first so configuration reaches them before the rules are emitted.
+@forward 'variables';
+@forward 'mixins';
+@use 'image-library';
