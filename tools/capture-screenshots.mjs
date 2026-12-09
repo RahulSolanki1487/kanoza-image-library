@@ -30,8 +30,10 @@ const shots = [
   { name: 'viewer', query: 'open=3', size: { width: 1200, height: 820 }, viewer: true },
   { name: 'viewer-details', query: 'open=3&metadata=1', size: { width: 1200, height: 820 }, viewer: true },
   { name: 'viewer-carousel', query: 'layout=viewer-carousel&open=3&metadata=1', size: { width: 1440, height: 900 }, viewer: true },
+  { name: 'carousel-page', query: 'layout=carousel&metadata=1', size: { width: 1280, height: 900 }, element: true, viewer: true },
   { name: 'mobile', query: 'theme=brand', size: { width: 390, height: 780 }, element: true },
   { name: 'mobile-viewer', query: 'open=3&metadata=1', size: { width: 390, height: 780 }, viewer: true },
+  { name: 'mobile-carousel-page', query: 'layout=carousel', size: { width: 390, height: 844 }, element: true, viewer: true },
   { name: 'mobile-carousel', query: 'layout=viewer-carousel&open=3&metadata=1', size: { width: 390, height: 844 }, viewer: true },
 ];
 
