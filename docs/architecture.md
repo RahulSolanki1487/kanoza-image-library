@@ -36,10 +36,9 @@ Each source is an `ImageProvider`; the grid and viewer never know which one is i
 | **AWS S3** | `S3Provider` | Public bucket, or a presigned/credentialed list URL; bucket CORS | Calls `ListObjectsV2` REST directly (XML), no AWS SDK |
 | **Azure Blob Storage** | `AzureBlobProvider` | Public container, or container SAS URL (`sp=rl`); container CORS | Calls List Blobs REST directly (XML), no Azure SDK |
 | **Any backend** | `HttpImageProvider` | An endpoint returning the JSON contract below | Use for private buckets with server-side signing, filesystem folders, databases. **Reference implementations in Python, C# and Java ship in `backend/`.** |
-| **Files in the browser** (file input, folder input, drag-and-drop, `showDirectoryPicker`) | `LocalFilesProvider` | nothing | Object URLs; nothing is uploaded |
 | **Your own** | any `ImageProvider` | — | Interface below |
 
-"Filesystem" is covered two ways: the user's own disk through `LocalFilesProvider`, and a server folder through any backend that implements the `HttpImageProvider` contract.
+**Local files are always served through a backend.** The component never reads the user's disk. A server folder (local disk, network share) is exposed by the `local` storage provider of a reference backend (or your own), which returns the files to the frontend as a collection (`ImagePage` with `items[]` and `folders[]`) through `HttpImageProvider`. There is no browser file picker, drag-and-drop or `showDirectoryPicker` support.
 
 ### Credentials rule
 
@@ -53,7 +52,7 @@ The component never holds long-lived secrets. Direct S3/Azure modes accept only 
 | Cloud access | Direct REST list calls with `fetch` and a tiny XML parser, **no cloud SDKs** | Keeps the bundle small; SDKs are 100 KB+. |
 | Providers | One `ImageProvider` interface; each source is a class registered by name | Open/closed: a new source adds a class and a registration. |
 | Thumbnails | **None in v1.** The grid shows the `thumb` URL when an item has one (optional field, `thumb-template` pattern), otherwise `src` scaled by CSS. Nothing generates thumbnails. | Decided: keeps the component and the three backends small. Thumbnail generation can be added later without changing the contract. |
-| Paging | Client-side paging over a cursor; numbered pages when the total is known | S3/Azure return no total; static and local sources do. |
+| Paging | Client-side paging over a cursor; numbered pages when the total is known | S3/Azure return no total; static arrays and the local-disk backend do. |
 | Grid | CSS grid, `aspect-ratio` cells, `loading="lazy"`, placeholder | No layout shift, no layout library. |
 | Viewer | Own small lightbox (zoom, pan, rotate, keyboard, swipe) | Not Bootstrap-themed otherwise; avoids 20–60 KB libraries. |
 | UI | Bootstrap 5.3 classes, light DOM, `--kanoza-*` tokens | Inherits the host theme; same as the player. |
@@ -75,7 +74,6 @@ flowchart TB
   A & R & V & J --> Core
   GC --> P{ImageProvider}
   P --> ST[StaticImageProvider<br/>array of URLs]
-  P --> LF[LocalFilesProvider<br/>File / directory handle]
   P --> S3[S3Provider<br/>ListObjectsV2 REST]
   P --> AZ[AzureBlobProvider<br/>List Blobs REST]
   P --> HP[HttpImageProvider<br/>JSON contract]
@@ -137,7 +135,6 @@ All implementations honour the same contract: `list` rejects with a typed `Image
 
 **StaticImageProvider.** Accepts `(string | Partial<ImageItem>)[]`; strings become `{ id: url, src: url, title: fileName }`. Filters to allowed schemes (`http`, `https`, `blob`, `data:image/*`). Paging, `q` filtering and total are in memory. `items` can be replaced at any time.
 
-**LocalFilesProvider.** Built from `File[]`, `FileList` or a `FileSystemDirectoryHandle` (Chromium: walks sub-folders; elsewhere flat). Creates object URLs lazily and revokes them on removal and `disconnectedCallback`. Thumbnails by downscaling with `createImageBitmap` onto a canvas; unsupported formats (HEIC/RAW) show "Preview unavailable".
 
 **S3Provider.** `GET {endpoint}/?list-type=2&prefix=…&delimiter=/&max-keys=…&continuation-token=…`. Parses `Contents`, `CommonPrefixes`, `NextContinuationToken`. Image URL is `{publicBaseUrl}/{key}` (or the presigned URL pattern the app supplies through `url-resolver`). Works for AWS S3, MinIO, R2, any S3-compatible store with CORS allowing `GET, HEAD`.
 
@@ -163,7 +160,7 @@ Three equivalent implementations of one HTTP contract; the component does not ca
 | --- | --- |
 | `GET /api/images?path=a/b&page=&pageSize=&token=&q=` | `ImagePage`: `folders[]`, `items[]` (`ImageItem` with `thumb`, `src`, `width`, `height`), `nextToken?`, `totalCount?` |
 | `GET /api/images/item?id=` | One `ImageItem` with fresh signed URLs (refresh) |
-| `GET /api/images/file?path=` | Original bytes with `Range`, `ETag` (local provider only; cloud returns direct URLs) |
+| `GET /api/images/file?path=` | Original bytes with `Range`, `ETag`; how local-disk images reach the browser (cloud providers return direct or signed URLs instead) |
 
 Paths use `/`, no leading slash, `""` is the root. Errors: `400 {error}` for a bad path, `404 {error}` when missing; non-GET returns 405.
 
@@ -189,7 +186,7 @@ Thumbnails are not part of v1: backends return original URLs (`src`) and may inc
 
 ```
 <kanoza-image-library>
- ├─ toolbar   breadcrumbs · search · density (S/M/L) · optional "Add files" picker
+ ├─ toolbar   breadcrumbs · search · density (S/M/L)
  ├─ grid      <button> cells: <img loading=lazy srcset>, placeholder, focus ring
  ├─ pager     Prev/Next, or numbered pages when totalCount is known
  └─ viewer    modal dialog: stage (zoom/pan) · prev/next · info · download
@@ -209,7 +206,6 @@ Thumbnails are not part of v1: backends return original URLs (`src`) and may inc
 | Attribute / property | Type | Default | Purpose |
 | --- | --- | --- | --- |
 | `items` | `(string \| ImageItem)[]` | — | Static array of URLs/objects |
-| `files` | `File[] \| FileList \| FileSystemDirectoryHandle` | — | Browser files |
 | `source` | `'s3' \| 'azure' \| 'http'` | inferred | Built-in provider by name |
 | `endpoint`, `sas-token`, `public-base-url` | string | — | Cloud/HTTP location (S3 / Azure / backend) |
 | `provider` | `ImageProvider` | — | Custom source |
@@ -219,7 +215,6 @@ Thumbnails are not part of v1: backends return original URLs (`src`) and may inc
 | `fit` | `'cover' \| 'contain'` | `cover` | Cell cropping |
 | `thumb-template` | string | — | e.g. `{base}/_thumbs/320/{key}.webp` when the app has pre-made thumbnails |
 | `image-types` | string | `jpg,jpeg,png,gif,webp,avif,svg` | Filter |
-| `accept-drop`, `show-picker` | boolean | false | Let users drop / pick local files |
 | `theme` | `'light' \| 'dark' \| 'auto'` | inherit | Colour mode |
 | `hide-folders`, `hide-search`, `hide-download` | boolean | false | Opt out of parts |
 | `with-credentials`, `requestHeaders` | boolean, `(url) => headers` | — | HTTP auth |
@@ -253,7 +248,6 @@ Theme tokens: the same `--kanoza-*` set as the player (`accent`, `bg`, `surface`
 - URL schemes allowlisted: `http`, `https`, `blob`, `data:image/*`.
 - SVG only via `<img>`, never inlined; scripts do not run.
 - XML responses parsed with `DOMParser` (no entity expansion issues) and values treated as text; titles rendered with text bindings, never `innerHTML`.
-- Local files never leave the device; object URLs revoked.
 - Signed URLs refreshed ~60 s before `expiresAt` through `provider.refresh(id)`.
 - Dependencies: `lit` only at runtime.
 
@@ -270,7 +264,7 @@ Theme tokens: the same `--kanoza-*` set as the player (`accent`, `bg`, `surface`
 
 | Level | What | Tools |
 | --- | --- | --- |
-| Unit | Providers (static, local, S3 XML, Azure XML, HTTP), paging, filter, URL allowlist, viewer maths | Vitest, fakes for `fetch` and clock (injected) |
+| Unit | Providers (static, S3 XML, Azure XML, HTTP), paging, filter, URL allowlist, viewer maths | Vitest, fakes for `fetch` and clock (injected) |
 | Provider contract | One shared suite run against every provider using fixtures | Vitest |
 | Component | Rendering, events, keyboard, focus trap, SSR-safe import | Vitest + happy-dom |
 | E2E | Grid → viewer → paging, per source, against a static fixture server + mock S3/Azure XML endpoints; axe | Playwright |
@@ -285,6 +279,5 @@ SOLID in practice: `fetch`, `Clock` and object-URL creation are injected into pr
 | Originals in the grid | v1 ships without thumbnails (decision). Mitigated by lazy loading, page size 24, optional `thumb`/`thumb-template`; revisit in v1.1. |
 | Three backends to maintain | Contract tests are shared: one language-neutral fixture set (`backend/contract-fixtures`) that all three suites and the component's HTTP tests replay, so drift is caught in CI. |
 | CORS / public listing | S3 and Azure listing needs public list access or a pre-signed list URL; many teams will not allow public listing, so they will use `HttpImageProvider`. |
-| Browser file support | Directory handle is Chromium-only; others get a flat list. |
 | HEIC/TIFF/RAW | Not displayable in most browsers; shows a fallback and download. |
 | Package scope | `@kanoza/image-library` (confirmed); fix "kinora" in the README. |

@@ -28,10 +28,10 @@ Companion to [architecture.md](architecture.md). Scope: the web component, its p
 - Tests against recorded XML fixtures plus a mock endpoint server (no cloud account needed); optionally verify against MinIO and Azurite locally.
 - **Exit:** the same demo browses a public S3 bucket and an Azure container with a SAS; each provider chunk ≤ 2 KB gzip.
 
-## Phase 4 — HTTP provider + local files (1 week)
+## Phase 4 — HTTP provider (1 week)
 - `HttpImageProvider` with the documented JSON contract, `with-credentials`, `requestHeaders`, item refresh. Publish the contract as `docs/contract.md` with an example payload (includes the filesystem-backed server case).
-- `LocalFilesProvider`: file input, folder input, drag-and-drop (`accept-drop`), `showDirectoryPicker` with sub-folders on Chromium, flat list elsewhere; canvas thumbnails; object URL lifecycle; "Preview unavailable" state.
-- **Exit:** drop a folder of photos and browse them; point at a sample JSON endpoint and browse it.
+- Local-disk images arrive as a collection from the backend (`/api/images`, original bytes from `/api/images/file`); the component has no browser file picker or drag-and-drop. "Preview unavailable" state for formats browsers cannot show (HEIC, TIFF).
+- **Exit:** point at a sample JSON endpoint (a mocked local-disk listing) and browse its folders and images.
 
 ## Phase 5 — Reference backends (2 weeks)
 Build in this order so the contract settles once.
@@ -50,7 +50,7 @@ Build in this order so the contract settles once.
 - **Exit:** **v1.0.0** release through changesets. Backends are in the repo but not published; no Docker images.
 
 ## Later (not committed)
-Justified/masonry layout · multi-select and zip download · slideshow · EXIF panel · GCS provider · IndexedDB-remembered local folders · video items opening `<kanoza-player>`.
+Justified/masonry layout · multi-select and zip download · slideshow · EXIF panel · GCS provider · video items opening `<kanoza-player>`.
 
 ## Working rules per phase
 1. Interface and fake first. 2. Unit tests. 3. Implement. 4. Wire into the element. 5. Check the diff against SOLID (no `switch` on source or format; `fetch`, clock and object-URL creation injected) before the PR.
@@ -67,5 +67,5 @@ About **8–9 weeks** for one developer to v1 (component and wrappers ≈ 5.5 we
 - **Private data:** both modes. Direct S3/Azure accepts only public or time-limited URLs (SAS, presigned); anything private goes through a backend with `HttpImageProvider`.
 - **Thumbnails:** none in v1. The grid shows originals (or an optional `thumb`/`thumb-template` the app supplies). Revisit in v1.1.
 - **Package name:** `@kanoza/image-library`; fix "kinora" in the README.
-- **Browser files:** flat list outside Chromium; folder browsing is a Chromium enhancement.
+- **Local files:** always served through a backend API and delivered to the frontend as a collection. No browser file picker, drag-and-drop or directory handle in v1.
 - **Wrappers:** React, Angular and Vue all ship in v1 (assumed from "all three backends in v1"; tell me if you want fewer).
