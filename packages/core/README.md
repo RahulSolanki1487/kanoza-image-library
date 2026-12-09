@@ -1,6 +1,6 @@
 # @kanoza/image-library
 
-A lightweight image gallery web component (Lit, light DOM, Bootstrap 5.3). Phase 1: grid, paging, search and theming over an array of image URLs. The viewer, cloud sources and framework wrappers follow (see `docs/plan.md`).
+A lightweight image gallery and viewer web component (Lit, light DOM, Bootstrap 5.3) with URL-array, S3, Azure Blob and HTTP sources. React, Vue and Angular wrappers: `@kanoza/image-library-react`, `-vue`, `-angular`. Guides: [getting started](../../docs/GETTING-STARTED.md), [theming](../../docs/THEMING.md), [API](../../docs/API.md).
 
 ```bash
 npm i @kanoza/image-library bootstrap
@@ -83,7 +83,7 @@ Or at build time with Sass:
 @use '@kanoza/image-library/scss' with ($kz-accent: #0f766e, $kz-cell-radius: 12px);
 ```
 
-Class names starting with `kz-` are public API. See `docs/architecture.md` (Theming and rebranding) for the token list.
+Class names starting with `kz-` are public API. The full token list and the three rebrand routes are in [docs/THEMING.md](../../docs/THEMING.md).
 
 ## Cloud sources
 

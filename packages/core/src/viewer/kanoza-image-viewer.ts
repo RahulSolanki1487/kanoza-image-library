@@ -568,10 +568,12 @@ export class KanozaImageViewer extends LitElement {
             ${group.rows.map(
               (row) => html`<div class="kz-panel__row">
                 <dt class="kz-panel__label">${row.label}</dt>
-                <dd class="kz-panel__value" title=${row.value}>${row.value}</dd>
-                <button type="button" class="kz-panel__copy" aria-label=${t.copy(row.label)} @click=${() => void this.copy(row.label, row.value)}>
-                  ${icon(ICONS.copy, 14)}
-                </button>
+                <dd class="kz-panel__value">
+                  <span class="kz-panel__text" title=${row.value}>${row.value}</span>
+                  <button type="button" class="kz-panel__copy" aria-label=${t.copy(row.label)} @click=${() => void this.copy(row.label, row.value)}>
+                    ${icon(ICONS.copy, 14)}
+                  </button>
+                </dd>
               </div>`,
             )}
           </dl>

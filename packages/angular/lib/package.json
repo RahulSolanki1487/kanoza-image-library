@@ -1,0 +1,48 @@
+{
+  "name": "@kanoza/image-library-angular",
+  "version": "0.0.0",
+  "description": "Angular standalone component for @kanoza/image-library.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "ng-packagr -p ng-package.json -c tsconfig.lib.json",
+    "typecheck": "tsc -p tsconfig.lib.json --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RahulSolanki1487/kanoza-image-library.git",
+    "directory": "packages/angular/lib"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@angular/common": "^20.0.0",
+    "@angular/compiler": "^20.0.0",
+    "@angular/compiler-cli": "^20.0.0",
+    "@angular/core": "^20.0.0",
+    "ng-packagr": "^20.0.0",
+    "rxjs": "^7.8.0",
+    "typescript": "~5.9.3"
+  },
+  "peerDependencies": {
+    "@angular/core": ">=19",
+    "@angular/common": ">=19"
+  },
+  "dependencies": {
+    "@kanoza/image-library": "*",
+    "tslib": "^2.8.0"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "module": "./dist/fesm2022/kanoza-image-library-angular.mjs",
+  "typings": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/fesm2022/kanoza-image-library-angular.mjs"
+    }
+  },
+  "files": [
+    "dist"
+  ]
+}

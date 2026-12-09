@@ -24,3 +24,4 @@ export type {
 } from './types.js';
 export { defaultKeymap, mergeKeymap, type Keymap, type KeymapOverrides, type ViewerAction } from './viewer/keymap.js';
 export { readExif, fetchExif, type ExifInfo } from './viewer/exif.js';
+export { KANOZA_EVENTS, type KanozaEvent, type KanozaEventDetails, type KanozaEventName } from './events.js';

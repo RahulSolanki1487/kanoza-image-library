@@ -1,0 +1,19 @@
+// The "Harbour" brand: a teal accent with rounder corners, built with the library's theme mixin.
+// Only tokens are emitted here, so the library's own CSS (image-library.css) is not duplicated.
+@use 'sass:map';
+@use '@kanoza/image-library/scss/mixins' as kz;
+
+$harbour: (
+  'accent': #0f766e,
+  'accent-contrast': #fff,
+  'radius': 1rem,
+  'grid-gap': 1rem,
+  'cell-hover-border-color': #0f766e,
+);
+
+@include kz.kz-theme('harbour', $harbour);
+
+// On dark pages a lighter teal keeps text contrast above 4.5:1.
+[data-bs-theme='dark'] {
+  @include kz.kz-theme('harbour', map.merge($harbour, ('accent': #2dd4bf, 'accent-contrast': #042f2e, 'cell-hover-border-color': #2dd4bf)));
+}
