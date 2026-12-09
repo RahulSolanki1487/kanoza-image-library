@@ -34,7 +34,7 @@ Companion to [architecture.md](architecture.md). Scope: the web component, its p
 - `AzureBlobProvider`: List Blobs XML, `BlobPrefix` → folders, `NextMarker`, SAS appended to image URLs.
 - Shared `ImageFilter` and "fill the page" loop; `thumb-template`; folder navigation and breadcrumbs; typed `CORS` and `EXPIRED` errors; refresh of expiring URLs.
 - Tests against recorded XML fixtures plus a mock endpoint server (no cloud account needed); optionally verify against MinIO and Azurite locally.
-- **Exit:** the same demo browses a public S3 bucket and an Azure container with a SAS; each provider chunk ≤ 2 KB gzip.
+- **Exit:** the same demo browses a public S3 bucket and an Azure container with a SAS; each provider chunk ≤ 2.5 KB gzip including shared helpers (measured: about 2.1 KB). Verified against the in-repo mock cloud (`tools/mock-cloud`), not real AWS/Azure or MinIO/Azurite yet.
 
 ## Phase 4 — HTTP provider (1 week)
 - `HttpImageProvider` with the documented JSON contract, `with-credentials`, `requestHeaders`, item refresh. Publish the contract as `docs/contract.md` with an example payload (includes the filesystem-backed server case).

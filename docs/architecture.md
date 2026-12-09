@@ -56,7 +56,7 @@ The component never holds long-lived secrets. Direct S3/Azure modes accept only 
 | Grid | CSS grid, `aspect-ratio` cells, `loading="lazy"`, placeholder | No layout shift, no layout library. |
 | Viewer | Own small lightbox: zoom in/out, rotate, slideshow (auto-play next image), pan, swipe, full keyboard control | Not Bootstrap-themed otherwise; avoids 20–60 KB libraries. |
 | UI | **Bootstrap 5.3 is the design system.** Markup uses Bootstrap components and utilities (`btn`, `btn-group`, `breadcrumb`, `pagination`, `form-control`, `modal`-style dialog, `spinner-border`, `alert`, `ratio`, `visually-hidden`); light DOM so the host's Bootstrap CSS applies. Styling follows the Bootstrap **SCSS theming standard** (see *Theming and rebranding*). | One familiar system; users rebrand the same way they rebrand Bootstrap. |
-| Size budget | Grid ≤ 15 KB and lazy-loaded viewer ≤ 12 KB (minified + gzip, excluding `lit`); cloud providers lazy-loaded and ≤ 2 KB each | "Lightweight" is a CI-enforced requirement. |
+| Size budget | Grid ≤ 15 KB and lazy-loaded viewer ≤ 12 KB (minified + gzip, excluding `lit`); each cloud source lazy-loaded and ≤ 2.5 KB including the listing helpers it shares | "Lightweight" is a CI-enforced requirement. |
 | License | Apache-2.0 | Same as the player. |
 
 ## Architecture

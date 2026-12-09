@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<EnumerationResults ServiceEndpoint="https://acct.blob.core.windows.net/" ContainerName="images">
+  <Prefix>trips/</Prefix>
+  <MaxResults>3</MaxResults>
+  <Delimiter>/</Delimiter>
+  <Blobs>
+    <Blob>
+      <Name>trips/lake view.png</Name>
+      <Properties>
+        <Last-Modified>Tue, 02 Jul 2024 10:15:30 GMT</Last-Modified>
+        <Etag>0x8DC9A1B2C3D4E5F</Etag>
+        <Content-Length>4096</Content-Length>
+        <Content-Type>image/png</Content-Type>
+        <AccessTier>Cool</AccessTier>
+      </Properties>
+    </Blob>
+    <Blob><Name>trips/readme.txt</Name><Properties><Content-Length>10</Content-Length></Properties></Blob>
+    <BlobPrefix><Name>trips/2023/</Name></BlobPrefix>
+  </Blobs>
+  <NextMarker>2!92!MDAwMDI4IXRyaXBzLzIwMjQvbGFrZS5wbmcAMDEhMDAwMDI4ITk5OTktMTItMzFUMjM6NTk6NTkuOTk5OTk5OVo-</NextMarker>
+</EnumerationResults>

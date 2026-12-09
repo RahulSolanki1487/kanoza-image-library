@@ -60,7 +60,7 @@ export interface ImageQuery {
 export interface ImageProvider {
   list(query: ImageQuery): Promise<ImagePage>;
   /** Fresh URLs for one image (signed sources). */
-  refresh?(id: string): Promise<ImageItem>;
+  refresh?: ((id: string) => Promise<ImageItem>) | undefined;
 }
 
 export type ImageLibraryErrorCode =
@@ -70,3 +70,9 @@ export type ImageLibraryErrorCode =
   | 'CORS'
   | 'UNSUPPORTED_FORMAT'
   | 'ABORTED';
+
+/** What an app's `urlResolver` may return for a key: a plain URL, or a URL that stops working at `expiresAt`. */
+export interface ResolvedUrl {
+  src: string;
+  expiresAt?: string | null;
+}
