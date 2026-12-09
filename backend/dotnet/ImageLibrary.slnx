@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ImageLibrary.Api.Tests/ImageLibrary.Api.Tests.csproj" />
+  <Project Path="ImageLibrary.Api/ImageLibrary.Api.csproj" />
+</Solution>

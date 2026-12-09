@@ -154,8 +154,8 @@ Three equivalent implementations of one HTTP contract; the component does not ca
 | Folder | Stack | Run | Test |
 | --- | --- | --- | --- |
 | `backend/python` | FastAPI | `uvicorn app.main:app_factory --factory --port 8081` | `pytest` |
-| `backend/dotnet` | ASP.NET Core minimal API (.NET 10) | `dotnet run --project ImageLibrary.Api --urls http://localhost:8081` | `dotnet test` |
-| `backend/java` | Spring Boot 3 (Java 17) | `mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081` | `mvn test` |
+| `backend/dotnet` | ASP.NET Core minimal API (.NET 10) | `dotnet run --project ImageLibrary.Api --urls http://localhost:8082` | `dotnet test` |
+| `backend/java` | Spring Boot 3 (Java 17) | `mvn spring-boot:run` (port 8083) | `mvn test` |
 
 ### Contract (`docs/contract.md`)
 
@@ -174,8 +174,8 @@ Paths use `/`, no leading slash, `""` is the root. Errors: `400 {error}` for a b
 | | Local disk | Azure Blob | AWS S3 |
 | --- | --- | --- | --- |
 | Python env | `STORAGE_PROVIDER=local LOCAL_ROOT=../sample-images` | `STORAGE_PROVIDER=azure AZURE_STORAGE_CONNECTION_STRING=… AZURE_CONTAINER=images` | `STORAGE_PROVIDER=s3 S3_BUCKET=… S3_REGION=…` (`S3_ENDPOINT_URL` for MinIO) |
-| .NET | `Storage__Provider=local Storage__LocalRoot=…` | `Storage__Provider=azure …` | `Storage__Provider=s3 …` |
-| Java | `STORAGE_PROVIDER=local STORAGE_LOCALROOT=…` | `STORAGE_PROVIDER=azure …` | `STORAGE_PROVIDER=s3 …` |
+| .NET | `STORAGE_PROVIDER=local LOCAL_ROOT=…` | `STORAGE_PROVIDER=azure …` | `STORAGE_PROVIDER=s3 …` |
+| Java | `STORAGE_PROVIDER=local LOCAL_ROOT=…` | `STORAGE_PROVIDER=azure …` | `STORAGE_PROVIDER=s3 …` |
 
 Also `PAGE_SIZE`, `CORS_ORIGINS`, `ACCESS_MODE` (`public` or `signed`).
 
