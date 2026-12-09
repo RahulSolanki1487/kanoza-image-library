@@ -1,0 +1,24 @@
+{
+  "name": "error-expired",
+  "description": "The server's own access link or session has expired.",
+  "request": {
+    "method": "GET",
+    "path": "/api/images",
+    "query": {
+      "path": "",
+      "page": "1",
+      "pageSize": "24"
+    }
+  },
+  "response": {
+    "status": 403,
+    "body": {
+      "error": "Link expired.",
+      "code": "EXPIRED"
+    }
+  },
+  "expect": {
+    "errorCode": "EXPIRED",
+    "message": "Link expired."
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "error-bad-path",
+  "description": "A path that escapes the root or is malformed.",
+  "request": {
+    "method": "GET",
+    "path": "/api/images",
+    "query": {
+      "path": "../etc",
+      "page": "1",
+      "pageSize": "24"
+    }
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": "Invalid path."
+    }
+  },
+  "expect": {
+    "errorCode": "LIST_FAILED",
+    "message": "Invalid path."
+  }
+}

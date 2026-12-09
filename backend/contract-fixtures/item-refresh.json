@@ -1,0 +1,25 @@
+{
+  "name": "item-refresh",
+  "description": "One image with fresh URLs, for signed sources.",
+  "request": {
+    "method": "GET",
+    "path": "/api/images/item",
+    "query": {
+      "id": "nature/aurora.jpg"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "id": "nature/aurora.jpg",
+      "title": "aurora",
+      "src": "https://signed.example.com/nature/aurora.jpg?sig=abc",
+      "contentType": "image/jpeg",
+      "expiresAt": "2030-01-01T00:00:00.000Z"
+    }
+  },
+  "expect": {
+    "itemId": "nature/aurora.jpg",
+    "expiresAt": "2030-01-01T00:00:00.000Z"
+  }
+}

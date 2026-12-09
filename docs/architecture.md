@@ -143,7 +143,7 @@ All implementations honour the same contract: `list` rejects with a typed `Image
 
 **AzureBlobProvider.** `GET {container}?restype=container&comp=list&prefix=…&delimiter=/&maxresults=…&marker=…&{sas}`. Parses `Blob`, `BlobPrefix`, `NextMarker`. Appends the SAS token to each image URL when present. Container CORS must allow `GET`, `HEAD`.
 
-**HttpImageProvider.** `GET {provider-url}?folder=&page=&pageSize=&cursor=&q=` returning `ImagePage` JSON. Optional `GET {provider-url}/item?id=` for refresh. Supports `with-credentials` and `requestHeaders(url)`. This is the documented contract for any backend (including filesystem-backed ones).
+**HttpImageProvider.** `GET {endpoint}?path=&page=&pageSize=&token=&q=` returning JSON (`folders`, `items`, `totalCount?`, `nextToken?`). Optional `GET {endpoint}/item?id=` for refresh. Supports `with-credentials` and `requestHeaders(url)`. The normative description is [`docs/contract.md`](contract.md); the client copies only known fields and validates URLs.
 
 Storage cannot filter by extension, so S3 and Azure providers keep requesting until they have `pageSize` images or the listing ends; an `ImageFilter` (extension list, configurable via `image-types`) decides what counts as an image.
 
@@ -164,6 +164,8 @@ Three equivalent implementations of one HTTP contract; the component does not ca
 | `GET /api/images?path=a/b&page=&pageSize=&token=&q=` | `ImagePage`: `folders[]`, `items[]` (`ImageItem` with `thumb`, `src`, `width`, `height`), `nextToken?`, `totalCount?` |
 | `GET /api/images/item?id=` | One `ImageItem` with fresh signed URLs (refresh) |
 | `GET /api/images/file?path=` | Original bytes with `Range`, `ETag`; how local-disk images reach the browser (cloud providers return direct or signed URLs instead) |
+
+The normative contract, with field tables and error rules, is [`contract.md`](contract.md).
 
 Paths use `/`, no leading slash, `""` is the root. Errors: `400 {error}` for a bad path, `404 {error}` when missing; non-GET returns 405.
 

@@ -39,7 +39,7 @@ Companion to [architecture.md](architecture.md). Scope: the web component, its p
 ## Phase 4 — HTTP provider (1 week)
 - `HttpImageProvider` with the documented JSON contract, `with-credentials`, `requestHeaders`, item refresh. Publish the contract as `docs/contract.md` with an example payload (includes the filesystem-backed server case).
 - Local-disk images arrive as a collection from the backend (`/api/images`, original bytes from `/api/images/file`); the component has no browser file picker or drag-and-drop. "Preview unavailable" state for formats browsers cannot show (HEIC, TIFF).
-- **Exit:** point at a sample JSON endpoint (a mocked local-disk listing) and browse its folders and images.
+- **Exit:** point at a sample JSON endpoint (a mocked local-disk listing) and browse its folders and images. Done against `tools/mock-cloud`, which itself must pass the shared fixtures in `backend/contract-fixtures`.
 
 ## Phase 5 — Reference backends (2 weeks)
 Build in this order so the contract settles once.
