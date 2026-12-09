@@ -124,4 +124,4 @@ el.requestHeaders = () => ({ Authorization: `Bearer ${getToken()}` });
 - The response is treated as untrusted: only known fields are copied, URLs are checked (`javascript:` and friends are dropped) and a placeholder is accepted only as a plain colour.
 - Server error messages are shown as plain text (200 characters at most).
 - HEIC, TIFF and RAW files are listed; the viewer says they cannot be previewed and offers a download.
-- Reference servers in Python, C# and Java follow in a later release; `npm run mock-cloud` serves a pretend disk at `http://localhost:9100/api/images` now.
+- Working servers in Python, C# and Java are in [`backend/`](../../backend) (ports 8081, 8082, 8083); `npm run mock-cloud` serves a pretend disk at `http://localhost:9100/api/images` without installing anything.

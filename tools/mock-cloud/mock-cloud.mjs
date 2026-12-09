@@ -169,7 +169,7 @@ export function createMockCloud({ now = () => Date.now() } = {}) {
     const blobs = page
       .map((entry) =>
         entry.object
-          ? `<Blob><Name>${xmlEscape(entry.object.key)}</Name><Properties><Last-Modified>Sat, 14 Mar 2026 09:30:00 GMT</Last-Modified><Etag>0x${hash(entry.object.key).toString(16)}</Etag><Content-Length>${svgFor(entry.object.key).length}</Content-Length><Content-Type>${entry.object.type}</Content-Type><AccessTier>Hot</AccessTier></Properties></Blob>`
+          ? `<Blob><Name>${xmlEscape(entry.object.key)}</Name><Properties><Last-Modified>Sat, 14 Mar 2026 09:30:00 GMT</Last-Modified><Etag>0x${hash(entry.object.key).toString(16)}</Etag><Content-Length>${svgFor(entry.object.key).length}</Content-Length><Content-Type>${entry.object.type}</Content-Type><BlobType>BlockBlob</BlobType><AccessTier>Hot</AccessTier></Properties></Blob>`
           : `<BlobPrefix><Name>${xmlEscape(entry.prefix)}</Name></BlobPrefix>`,
       )
       .join('');

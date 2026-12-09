@@ -49,7 +49,7 @@ Build in this order so the contract settles once.
 4. **Java / Spring Boot (3 days):** same structure; `mvn test` replays the fixtures.
 5. **Run instructions (1 day):** run-from-source steps only (no Docker images). A seed script uploads `sample-images` to Azure (or Azurite) and S3 (or MinIO) for anyone who already runs those emulators.
 - Rule for each: storage interface has no write methods; handlers hold no rules; config and clock injected; path traversal and symlink-escape tests.
-- **Exit:** the same demo app browses local disk, Azure and S3 through each of the three backends, switching backend with `?api=`; all three pass the shared fixtures. All three are required for v1.
+- **Exit:** the same demo app browses local disk, Azure and S3 through each of the three backends, switching backend with `?api=`; all three pass the shared fixtures. All three are required for v1. Status: all three backends built and passing the fixtures, with identical JSON; local disk verified end to end in the demo, cloud providers verified at unit level (S3 and the C#/Java Azure adapters not yet against real or emulated services).
 
 ## Phase 6 — Wrappers, demos, docs, release (1.5 weeks)
 - React (`@lit/react`), Angular (standalone library in `packages/angular/lib`), Vue wrappers with typed props and events; SSR-safe import check; each wrapper has a runnable **sample app** with a backend picker (Python 8081, C# 8082, Java 8083, or custom URL) plus `?api=` and `?mode=dark`, and built-in sample data when no API is given.
