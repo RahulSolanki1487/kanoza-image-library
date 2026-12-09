@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { KanozaImageLibrary, type KanozaEvent } from '@kanoza/image-library-react';
 import {
   BACKENDS,
+  LAYOUT_LABELS,
   SOURCE_LABELS,
   THEME_LABELS,
   applyTheme,
   demoImages,
   readOptions,
   sourceProps,
+  type LayoutId,
   type SourceId,
   type ThemeId,
 } from '@kanoza/demo-shared';
@@ -20,6 +22,7 @@ export function App() {
   const [customUrl, setCustomUrl] = useState(initial.customUrl);
   const [theme, setTheme] = useState<ThemeId>(initial.theme);
   const [metadata, setMetadata] = useState(initial.metadata);
+  const [layout, setLayout] = useState<LayoutId>(initial.layout);
   const [selected, setSelected] = useState('Nothing selected yet');
   const [error, setError] = useState('');
   const props = sourceProps({ source, backend, customUrl });
@@ -55,6 +58,9 @@ export function App() {
             )}
           </>
         )}
+        <select className="form-select form-select-sm w-auto" aria-label="Viewer layout" value={layout} onChange={(e) => setLayout(e.target.value as LayoutId)}>
+          {(Object.keys(LAYOUT_LABELS) as LayoutId[]).map((key) => <option key={key} value={key}>{LAYOUT_LABELS[key]}</option>)}
+        </select>
         <div className="form-check form-switch m-0">
           <input className="form-check-input" type="checkbox" id="metadata" checked={metadata} onChange={(e) => setMetadata(e.target.checked)} />
           <label className="form-check-label" htmlFor="metadata">Details panel open</label>
@@ -71,6 +77,7 @@ export function App() {
           sasToken={props.sasToken}
           pageSize={24}
           showMetadata={metadata}
+          viewerLayout={layout}
           slideshowInterval={3000}
           onKanozaReady={onReady}
           onKanozaSelect={(e) => setSelected(e.detail.item.title ?? e.detail.item.id)}

@@ -17,7 +17,7 @@ The full table of attributes, defaults and behaviour is in the [package README](
 
 - **Source:** `items`, `provider`, `source`, `endpoint`, `sasToken`, `publicBaseUrl`, `imageTypes`, `thumbTemplate`, `withCredentials`, `requestHeaders`, `urlResolver`, `listUrlResolver`, `folder`
 - **Grid:** `pageSize`, `columns`, `fit`, `density`, `theme`, `hideFolders`, `hideSearch`, `showCount`, `labels`
-- **Viewer:** `showMetadata`, `hideMetadata`, `metadataFields`, `metadataTemplate`, `slideshowInterval`, `slideshowLoop`, `slideshowAutostart`, `zoomMin`, `zoomMax`, `zoomStep`, `hideViewerTools`, `keepTransform`, `keymap`
+- **Viewer:** `viewerLayout` (`default` or `carousel`), `showMetadata`, `hideMetadata`, `metadataFields`, `metadataTemplate`, `slideshowInterval`, `slideshowLoop`, `slideshowAutostart`, `zoomMin`, `zoomMax`, `zoomStep`, `hideViewerTools`, `keepTransform`, `keymap`
 
 ## Events
 

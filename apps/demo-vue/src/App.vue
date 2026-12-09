@@ -3,12 +3,14 @@ import { computed, ref, watchEffect } from 'vue';
 import { KanozaImageLibrary, type KanozaEvent } from '@kanoza/image-library-vue';
 import {
   BACKENDS,
+  LAYOUT_LABELS,
   SOURCE_LABELS,
   THEME_LABELS,
   applyTheme,
   demoImages,
   readOptions,
   sourceProps,
+  type LayoutId,
   type SourceId,
   type ThemeId,
 } from '@kanoza/demo-shared';
@@ -19,6 +21,8 @@ const backend = ref(initial.backend);
 const customUrl = ref(initial.customUrl);
 const theme = ref<ThemeId>(initial.theme);
 const metadata = ref(initial.metadata);
+const layout = ref<LayoutId>(initial.layout);
+const layouts = Object.keys(LAYOUT_LABELS) as LayoutId[];
 const selected = ref('Nothing selected yet');
 const error = ref('');
 
@@ -53,6 +57,9 @@ function onReady(event: KanozaEvent<'kanoza-ready'>) {
         <input v-if="backend === 'custom'" v-model="customUrl" class="form-control form-control-sm w-auto"
           aria-label="Custom backend URL" placeholder="https://host/api/images" />
       </template>
+      <select v-model="layout" class="form-select form-select-sm w-auto" aria-label="Viewer layout">
+        <option v-for="key in layouts" :key="key" :value="key">{{ LAYOUT_LABELS[key] }}</option>
+      </select>
       <div class="form-check form-switch m-0">
         <input id="metadata" v-model="metadata" class="form-check-input" type="checkbox" />
         <label class="form-check-label" for="metadata">Details panel open</label>
@@ -73,6 +80,7 @@ function onReady(event: KanozaEvent<'kanoza-ready'>) {
       :sas-token="props.sasToken"
       :page-size="24"
       :show-metadata="metadata"
+      :viewer-layout="layout"
       :slideshow-interval="3000"
       @kanoza-ready="onReady"
       @kanoza-select="(e) => (selected = e.detail.item.title ?? e.detail.item.id)"

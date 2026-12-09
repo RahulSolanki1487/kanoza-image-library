@@ -15,6 +15,7 @@ import {
   type KanozaEvent,
   type Labels,
   type ThemeMode,
+  type ViewerLayout,
 } from '@kanoza/image-library';
 import '@kanoza/image-library/define';
 
@@ -52,6 +53,7 @@ const INPUT_NAMES = [
   'zoomMax',
   'zoomStep',
   'hideViewerTools',
+  'viewerLayout',
   'keepTransform',
   'keymap',
 ] as const;
@@ -108,6 +110,7 @@ export class KanozaImageLibraryComponent {
   readonly zoomMax = input<number>();
   readonly zoomStep = input<number>();
   readonly hideViewerTools = input<string>();
+  readonly viewerLayout = input<ViewerLayout>();
   readonly keepTransform = input<boolean>();
   readonly keymap = input<Record<string, string | readonly string[]>>();
 
