@@ -1,2 +1,15 @@
-/** Package entry. Phase 1 adds the provider contract and the element. */
-export const LIBRARY_NAME = 'kanoza-image-library';
+export { KanozaImageLibrary, type Density, type ThemeMode } from './element/kanoza-image-library.js';
+export { defineKanozaImageLibrary } from './define.js';
+export { defaultLabels, type Labels } from './element/labels.js';
+export { StaticImageProvider } from './providers/static-provider.js';
+export { ImageLibraryError } from './errors.js';
+export { isAllowedImageUrl, titleFromUrl } from './core/url.js';
+export type {
+  FolderItem,
+  ImageInput,
+  ImageItem,
+  ImageLibraryErrorCode,
+  ImagePage,
+  ImageProvider,
+  ImageQuery,
+} from './types.js';

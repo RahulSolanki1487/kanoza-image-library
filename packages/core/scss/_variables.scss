@@ -1,0 +1,90 @@
+@use 'sass:string';
+
+// Every default is marked !default so apps can override before import:
+//   @use "@kanoza/image-library/scss" with ($kz-accent: #0f766e, $kz-radius: .75rem);
+// Defaults are CSS fallback expressions that read Bootstrap's variables, so a rebranded
+// Bootstrap rebrands the component too.
+
+// --- Global tokens ----------------------------------------------------------------------
+$kz-accent: var(--bs-primary, #0d6efd) !default;
+$kz-accent-contrast: var(--bs-white, #fff) !default;
+$kz-bg: var(--bs-body-bg, #fff) !default;
+$kz-surface: var(--bs-tertiary-bg, #f8f9fa) !default;
+$kz-text: var(--bs-body-color, #212529) !default;
+$kz-muted: var(--bs-secondary-color, #6c757d) !default;
+$kz-border: var(--bs-border-color, #dee2e6) !default;
+$kz-radius: var(--bs-border-radius, 0.375rem) !default;
+$kz-font-family: var(--bs-body-font-family, system-ui, sans-serif) !default;
+$kz-grid-gap: 0.75rem !default;
+$kz-cell-min: 180px !default;
+$kz-cell-aspect: string.unquote('1 / 1') !default;
+$kz-hover-scale: 1.02 !default;
+$kz-transition: 0.15s ease !default;
+$kz-danger-bg: var(--bs-danger-bg-subtle, #f8d7da) !default;
+$kz-danger-border: var(--bs-danger-border-subtle, #f1aeb5) !default;
+$kz-danger-text: var(--bs-danger-text-emphasis, #58151c) !default;
+$kz-skeleton-bg: var(--bs-secondary-bg, #e9ecef) !default;
+
+// --- Per-part tokens: null falls back to the global token above ---------------------------
+$kz-root-bg: null !default;
+$kz-root-color: null !default;
+$kz-root-border-color: null !default;
+$kz-root-border-width: 0 !default;
+$kz-root-radius: 0 !default;
+$kz-root-padding: 0 !default;
+
+$kz-toolbar-bg: null !default;
+$kz-toolbar-border-color: null !default;
+
+$kz-breadcrumb-link-color: null !default;
+$kz-breadcrumb-color: null !default;
+
+$kz-search-bg: null !default;
+$kz-search-color: null !default;
+$kz-search-border-color: null !default;
+$kz-search-focus-border-color: null !default;
+
+$kz-count-color: null !default;
+$kz-count-strong-color: null !default;
+
+$kz-folder-bg: null !default;
+$kz-folder-color: null !default;
+$kz-folder-border-color: null !default;
+$kz-folder-hover-bg: null !default;
+$kz-folder-icon-color: null !default;
+
+$kz-cell-bg: null !default;
+$kz-cell-border-color: transparent !default;
+$kz-cell-border-width: 2px !default;
+$kz-cell-radius: null !default;
+$kz-cell-shadow: none !default;
+$kz-cell-hover-border-color: null !default;
+$kz-cell-selected-border-color: null !default;
+$kz-cell-focus-ring-color: null !default;
+$kz-cell-focus-ring-width: 3px !default;
+
+$kz-tool-bg: null !default;
+$kz-tool-color: null !default;
+$kz-tool-border-color: null !default;
+$kz-tool-hover-bg: null !default;
+$kz-tool-pressed-bg: null !default;
+$kz-tool-pressed-color: null !default;
+$kz-tool-radius: null !default;
+
+$kz-pager-bg: null !default;
+$kz-pager-color: null !default;
+$kz-pager-border-color: null !default;
+$kz-pager-hover-bg: null !default;
+$kz-pager-active-bg: null !default;
+$kz-pager-active-color: null !default;
+$kz-pager-active-border-color: null !default;
+$kz-pager-disabled-color: null !default;
+
+$kz-state-color: null !default;
+$kz-state-error-bg: null !default;
+$kz-state-error-border-color: null !default;
+$kz-state-error-color: null !default;
+$kz-skeleton-cell-bg: null !default;
+
+// Density presets: minimum cell width per `data-density` value.
+$kz-densities: (sm: 120px, md: 180px, lg: 260px) !default;

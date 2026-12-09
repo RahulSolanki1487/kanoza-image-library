@@ -1,0 +1,415 @@
+import { LitElement, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { repeat } from 'lit/directives/repeat.js';
+import { GalleryController, type GalleryState } from '../core/gallery-controller.js';
+import { countText, pageWindow } from '../core/paging.js';
+import { StaticImageProvider } from '../providers/static-provider.js';
+import type { ImageInput, ImageItem, ImageProvider } from '../types.js';
+import { defaultLabels, type Labels } from './labels.js';
+
+export type Density = 'sm' | 'md' | 'lg';
+export type ThemeMode = 'light' | 'dark' | 'auto';
+
+const DENSITIES: ReadonlyArray<readonly [Density, keyof Labels]> = [
+  ['sm', 'small'],
+  ['md', 'medium'],
+  ['lg', 'large'],
+];
+const SEARCH_DEBOUNCE_MS = 250;
+const EAGER_IMAGES = 6;
+
+/**
+ * `<kanoza-image-library>`: a paged image grid. Light DOM, so the host's Bootstrap CSS applies;
+ * styled through `--kz-*` tokens (see scss/). Phase 1 renders the grid; the viewer comes next.
+ */
+export class KanozaImageLibrary extends LitElement {
+  static override properties = {
+    items: { attribute: false },
+    provider: { attribute: false },
+    labels: { attribute: false },
+    folder: { type: String },
+    pageSize: { type: Number, attribute: 'page-size' },
+    columns: { type: String },
+    fit: { type: String },
+    theme: { type: String },
+    density: { type: String },
+    hideFolders: { type: Boolean, attribute: 'hide-folders' },
+    hideSearch: { type: Boolean, attribute: 'hide-search' },
+    showCount: {
+      attribute: 'show-count',
+      converter: { fromAttribute: (value: string | null) => value !== 'false' },
+    },
+    state: { state: true },
+    focusIndex: { state: true },
+    broken: { state: true },
+  };
+
+  declare items: readonly ImageInput[] | undefined;
+  declare provider: ImageProvider | undefined;
+  declare labels: Partial<Labels> | undefined;
+  declare folder: string;
+  declare pageSize: number;
+  declare columns: string;
+  declare fit: 'cover' | 'contain';
+  declare theme: ThemeMode | undefined;
+  declare density: Density;
+  declare hideFolders: boolean;
+  declare hideSearch: boolean;
+  declare showCount: boolean;
+  declare state: GalleryState | undefined;
+  declare focusIndex: number;
+  declare broken: ReadonlySet<string>;
+
+  private controller: GalleryController | undefined;
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  private colorScheme: MediaQueryList | undefined;
+  private readonly onSchemeChange = (): void => this.applyTheme();
+  private ready = false;
+  private shownPage = 1;
+
+  constructor() {
+    super();
+    this.folder = '';
+    this.pageSize = 24;
+    this.columns = 'auto';
+    this.fit = 'cover';
+    this.density = 'md';
+    this.hideFolders = false;
+    this.hideSearch = false;
+    this.showCount = true;
+    this.focusIndex = 0;
+    this.broken = new Set();
+  }
+
+  // Light DOM: render into the element itself so Bootstrap's global CSS applies.
+  protected override createRenderRoot(): HTMLElement {
+    return this;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.classList.add('kz-root');
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.controller?.dispose();
+    clearTimeout(this.searchTimer);
+    this.colorScheme?.removeEventListener('change', this.onSchemeChange);
+  }
+
+  // --- Public API ---------------------------------------------------------------------------
+  goToPage(page: number): Promise<void> {
+    return this.controller?.goToPage(page) ?? Promise.resolve();
+  }
+
+  openFolder(path: string): Promise<void> {
+    this.dispatchEvent(new CustomEvent('kanoza-folder-change', { detail: { folder: path } }));
+    return this.controller?.openFolder(path) ?? Promise.resolve();
+  }
+
+  refresh(): Promise<void> {
+    return this.controller?.load() ?? Promise.resolve();
+  }
+
+  // --- Lifecycle ----------------------------------------------------------------------------
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('items') || changed.has('provider') || changed.has('pageSize') || changed.has('folder')) {
+      this.start();
+    }
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('theme')) this.applyTheme();
+    if (changed.has('density')) this.setAttribute('data-density', this.density);
+    if (changed.has('fit')) this.setAttribute('data-fit', this.fit);
+  }
+
+  private start(): void {
+    this.controller?.dispose();
+    this.controller = undefined;
+    const provider = this.provider ?? (this.items ? new StaticImageProvider(this.items) : undefined);
+    if (!provider) return;
+    this.ready = false;
+    this.shownPage = 1;
+    this.broken = new Set();
+    this.focusIndex = 0;
+    this.controller = new GalleryController(
+      provider,
+      { pageSize: Math.max(1, this.pageSize), folder: this.folder },
+      (state) => this.onState(state),
+    );
+    void this.controller.load();
+  }
+
+  private onState(next: GalleryState): void {
+    this.state = next;
+    if (next.status === 'ready') {
+      if (!this.ready) {
+        this.ready = true;
+        this.dispatchEvent(new CustomEvent('kanoza-ready'));
+      }
+      if (this.shownPage !== next.page) {
+        this.shownPage = next.page;
+        this.focusIndex = 0;
+        this.dispatchEvent(new CustomEvent('kanoza-page-change', { detail: { page: next.page } }));
+      }
+    } else if (next.status === 'error' && next.error) {
+      this.dispatchEvent(new CustomEvent('kanoza-error', { detail: { code: next.error.code, message: next.error.message } }));
+    }
+  }
+
+  private applyTheme(): void {
+    this.colorScheme?.removeEventListener('change', this.onSchemeChange);
+    if (this.theme === 'light' || this.theme === 'dark') {
+      this.setAttribute('data-bs-theme', this.theme);
+    } else if (this.theme === 'auto' && typeof matchMedia === 'function') {
+      this.colorScheme = matchMedia('(prefers-color-scheme: dark)');
+      this.colorScheme.addEventListener('change', this.onSchemeChange);
+      this.setAttribute('data-bs-theme', this.colorScheme.matches ? 'dark' : 'light');
+    } else {
+      this.removeAttribute('data-bs-theme'); // inherit the host's mode
+    }
+  }
+
+  private get text(): Labels {
+    return { ...defaultLabels, ...this.labels };
+  }
+
+  // --- Handlers -----------------------------------------------------------------------------
+  private onSearch(event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => void this.controller?.setQuery(value), SEARCH_DEBOUNCE_MS);
+  }
+
+  private select(item: ImageItem, index: number): void {
+    this.focusIndex = index;
+    this.dispatchEvent(new CustomEvent('kanoza-select', { detail: { item, index } }));
+  }
+
+  private onGridKeydown(event: KeyboardEvent): void {
+    const count = this.state?.items.length ?? 0;
+    if (count === 0) return;
+    const grid = event.currentTarget as HTMLElement;
+    const perRow = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
+    const moves: Record<string, number> = {
+      ArrowLeft: this.focusIndex - 1,
+      ArrowRight: this.focusIndex + 1,
+      ArrowUp: this.focusIndex - perRow,
+      ArrowDown: this.focusIndex + perRow,
+      Home: 0,
+      End: count - 1,
+    };
+    const target = moves[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    this.focusIndex = Math.min(Math.max(target, 0), count - 1);
+    void this.updateComplete.then(() =>
+      this.querySelector<HTMLElement>(`.kz-cell[data-index="${this.focusIndex}"]`)?.focus(),
+    );
+  }
+
+  private markBroken(id: string): void {
+    this.broken = new Set(this.broken).add(id);
+  }
+
+  // --- Rendering ----------------------------------------------------------------------------
+  protected override render(): TemplateResult | typeof nothing {
+    const state = this.state;
+    if (!state) return nothing;
+    const t = this.text;
+    return html`
+      ${this.renderToolbar(state, t)} ${this.renderMeta(state, t)}
+      ${state.status === 'error' ? this.renderError(state, t) : nothing}
+      ${this.hideFolders ? nothing : this.renderFolders(state)} ${this.renderBody(state, t)}
+      ${this.renderPager(state, t)}
+    `;
+  }
+
+  private renderToolbar(state: GalleryState, t: Labels): TemplateResult {
+    const parts = state.folder.split('/').filter(Boolean);
+    return html`
+      <div class="kz-toolbar">
+        <nav aria-label=${t.breadcrumb}>
+          <ol class="breadcrumb kz-breadcrumb">
+            <li class="breadcrumb-item">
+              ${parts.length === 0
+                ? html`<span aria-current="page">${t.rootFolder}</span>`
+                : html`<button type="button" @click=${() => void this.openFolder('')}>${t.rootFolder}</button>`}
+            </li>
+            ${parts.map((name, i) => {
+              const path = parts.slice(0, i + 1).join('/');
+              const last = i === parts.length - 1;
+              return html`<li class="breadcrumb-item${last ? ' active' : ''}">
+                ${last
+                  ? html`<span aria-current="page">${name}</span>`
+                  : html`<button type="button" @click=${() => void this.openFolder(path)}>${name}</button>`}
+              </li>`;
+            })}
+          </ol>
+        </nav>
+        <div class="kz-tools">
+          ${this.hideSearch
+            ? nothing
+            : html`<input
+                type="search"
+                class="form-control kz-search"
+                aria-label=${t.search}
+                placeholder=${t.search}
+                .value=${state.query}
+                @input=${this.onSearch}
+              />`}
+          <div class="kz-density" role="group" aria-label=${t.density}>
+            ${DENSITIES.map(
+              ([value, label]) => html`<button
+                type="button"
+                class="btn kz-tool"
+                aria-pressed=${this.density === value ? 'true' : 'false'}
+                @click=${() => (this.density = value)}
+              >
+                ${t[label] as string}
+              </button>`,
+            )}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderMeta(state: GalleryState, t: Labels): TemplateResult | typeof nothing {
+    if (!this.showCount || state.status === 'idle') return nothing;
+    const text = countText({
+      page: state.page,
+      pageSize: state.pageSize,
+      shown: state.items.length,
+      totalCount: state.totalCount,
+      hasMore: state.hasMore,
+    });
+    const folders = this.hideFolders || state.folders.length === 0 ? '' : t.folders(state.folders.length);
+    return html`<div class="kz-meta">
+      <span class="kz-count" aria-live="polite">${text}</span><span>${folders}</span>
+    </div>`;
+  }
+
+  private renderError(state: GalleryState, t: Labels): TemplateResult {
+    return html`<div class="kz-state kz-state--error" role="alert">
+      <strong>${t.errorTitle}</strong>
+      <span>${state.error?.message ?? ''}</span>
+      <span>Code: ${state.error?.code ?? ''}</span>
+      <div><button type="button" class="btn btn-primary" @click=${() => void this.refresh()}>${t.retry}</button></div>
+    </div>`;
+  }
+
+  private renderFolders(state: GalleryState): TemplateResult | typeof nothing {
+    if (state.folders.length === 0) return nothing;
+    return html`<div class="kz-folders">
+      ${repeat(
+        state.folders,
+        (folder) => folder.id,
+        (folder) => html`<button type="button" class="kz-folder" @click=${() => void this.openFolder(folder.id)}>
+          <svg class="kz-folder__icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z" />
+          </svg>
+          <span>${folder.name}</span>
+          ${folder.count === undefined ? nothing : html`<span class="kz-folder__count">${folder.count}</span>`}
+        </button>`,
+      )}
+    </div>`;
+  }
+
+  private renderBody(state: GalleryState, t: Labels): TemplateResult | typeof nothing {
+    if (state.status === 'loading' && state.items.length === 0) {
+      return html`<div role="status" class="kz-state">
+          <span class="spinner-border" aria-hidden="true"></span><span>${t.loading}</span>
+        </div>
+        <div class="kz-grid" aria-hidden="true">
+          ${Array.from({ length: Math.min(state.pageSize, 12) }, () => html`<div class="kz-skeleton"></div>`)}
+        </div>`;
+    }
+    if (state.status === 'ready' && state.items.length === 0) {
+      return html`<div class="kz-state"><strong>${t.empty}</strong><span>${t.emptyHint}</span></div>`;
+    }
+    if (state.items.length === 0) return nothing;
+    const numeric = Number(this.columns);
+    const fixed = Number.isInteger(numeric) && numeric > 0;
+    return html`<ul
+      class="kz-grid"
+      aria-label=${t.images}
+      data-columns=${ifDefined(fixed ? this.columns : undefined)}
+      style=${ifDefined(fixed ? `--kz-columns:${numeric}` : undefined)}
+      @keydown=${this.onGridKeydown}
+    >
+      ${repeat(
+        state.items,
+        (item) => item.id,
+        (item, index) => html`<li>
+          <button
+            type="button"
+            class="kz-cell${this.broken.has(item.id) ? ' kz-cell--broken' : ''}"
+            data-index=${index}
+            tabindex=${index === this.focusIndex ? 0 : -1}
+            aria-label=${t.open(item.title ?? item.id)}
+            style=${ifDefined(item.placeholder ? `background:${item.placeholder}` : undefined)}
+            @click=${() => this.select(item, index)}
+          >
+            <img
+              class="kz-cell__img"
+              src=${item.thumb ?? item.src}
+              srcset=${ifDefined(item.srcset)}
+              alt=${item.alt ?? item.title ?? ''}
+              width=${ifDefined(item.width)}
+              height=${ifDefined(item.height)}
+              loading=${index < EAGER_IMAGES ? 'eager' : 'lazy'}
+              fetchpriority=${index < EAGER_IMAGES ? 'high' : 'auto'}
+              decoding="async"
+              @error=${() => this.markBroken(item.id)}
+            />
+          </button>
+        </li>`,
+      )}
+    </ul>`;
+  }
+
+  private renderPager(state: GalleryState, t: Labels): TemplateResult | typeof nothing {
+    if (state.status === 'idle' || state.items.length === 0) return nothing;
+    const pages = this.controller?.pages;
+    if (pages !== undefined && pages <= 1) return nothing;
+    if (pages === undefined && state.page === 1 && !state.hasMore) return nothing;
+    const item = (disabled: boolean, label: string, onClick: () => void, extra = ''): TemplateResult => html`
+      <li class="page-item${disabled ? ' disabled' : ''}${extra}">
+        <button type="button" class="page-link" ?disabled=${disabled} @click=${onClick}>${label}</button>
+      </li>`;
+    const numbered =
+      pages === undefined
+        ? nothing
+        : pageWindow(state.page, pages).map((token) =>
+            token === '…'
+              ? html`<li class="page-item disabled" aria-hidden="true"><span class="page-link">…</span></li>`
+              : html`<li class="page-item${token === state.page ? ' active' : ''}">
+                  <button
+                    type="button"
+                    class="page-link"
+                    aria-label=${t.page(token)}
+                    aria-current=${ifDefined(token === state.page ? 'page' : undefined)}
+                    @click=${() => void this.goToPage(token)}
+                  >
+                    ${token}
+                  </button>
+                </li>`,
+          );
+    return html`<nav aria-label=${t.pagination}>
+      <ul class="pagination kz-pager">
+        ${item(state.page <= 1, t.previous, () => void this.goToPage(state.page - 1))} ${numbered}
+        ${item(!state.hasMore, t.next, () => void this.goToPage(state.page + 1))}
+      </ul>
+    </nav>`;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'kanoza-image-library': KanozaImageLibrary;
+  }
+}

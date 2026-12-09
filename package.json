@@ -8,7 +8,8 @@
     "url": "https://github.com/RahulSolanki1487/kanoza-image-library.git"
   },
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
     "build": "npm run build -w @kanoza/image-library",
@@ -18,7 +19,9 @@
     "size": "npm run size -w @kanoza/image-library",
     "changeset": "changeset",
     "version-packages": "changeset version",
-    "release": "npm run build && changeset publish"
+    "release": "npm run build && changeset publish",
+    "dev": "npm run build -w @kanoza/image-library && npm run dev -w demo-react",
+    "build:demo": "npm run build -w demo-react"
   },
   "devDependencies": {
     "@changesets/cli": "^2.29.0",

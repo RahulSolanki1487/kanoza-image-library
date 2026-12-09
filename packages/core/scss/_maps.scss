@@ -1,0 +1,23 @@
+@use 'variables' as *;
+
+// Global token name -> default (fallback) value. Read by the `g()` and `t()` functions.
+$kz-globals: (
+  'accent': $kz-accent,
+  'accent-contrast': $kz-accent-contrast,
+  'bg': $kz-bg,
+  'surface': $kz-surface,
+  'text': $kz-text,
+  'muted': $kz-muted,
+  'border': $kz-border,
+  'radius': $kz-radius,
+  'font': $kz-font-family,
+  'grid-gap': $kz-grid-gap,
+  'cell-min': $kz-cell-min,
+  'cell-aspect': $kz-cell-aspect,
+  'hover-scale': $kz-hover-scale,
+  'transition': $kz-transition,
+  'danger-bg': $kz-danger-bg,
+  'danger-border': $kz-danger-border,
+  'danger-text': $kz-danger-text,
+  'skeleton-bg': $kz-skeleton-bg,
+);

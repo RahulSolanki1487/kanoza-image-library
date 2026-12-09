@@ -1,0 +1,22 @@
+@use 'sass:map';
+@use 'variables' as *;
+
+// Set the cell minimum width for each density preset.
+@mixin kz-density($map: $kz-densities) {
+  @each $name, $min in $map {
+    .kz-root[data-density='#{$name}'] {
+      --kz-density-min: #{$min};
+    }
+  }
+}
+
+// Define a whole named theme from one map of token names to values:
+//   @include kz-theme('brand', ('accent': #0f766e, 'radius': 1rem));
+// Apply per instance with data-kz-theme="brand".
+@mixin kz-theme($name, $tokens) {
+  [data-kz-theme='#{$name}'] {
+    @each $token, $value in $tokens {
+      --kz-#{$token}: #{$value};
+    }
+  }
+}
