@@ -78,7 +78,7 @@ function onReady(event: KanozaEvent<'kanoza-ready'>) {
       :source="props.source"
       :endpoint="props.endpoint"
       :sas-token="props.sasToken"
-      :page-size="24"
+      :page-size="12"
       :show-metadata="metadata"
       :viewer-layout="layout"
       :slideshow-interval="3000"
