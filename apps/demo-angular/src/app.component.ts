@@ -3,12 +3,14 @@ import { FormsModule } from '@angular/forms';
 import { KanozaImageLibraryComponent, type KanozaEvent } from '@kanoza/image-library-angular';
 import {
   BACKENDS,
+  LAYOUT_LABELS,
   SOURCE_LABELS,
   THEME_LABELS,
   applyTheme,
   demoImages,
   readOptions,
   sourceProps,
+  type LayoutId,
   type SourceId,
   type ThemeId,
 } from '@kanoza/demo-shared';
@@ -39,6 +41,9 @@ const initial = readOptions(window.location.search);
               [ngModel]="customUrl()" (ngModelChange)="customUrl.set($event)" />
           }
         }
+        <select class="form-select form-select-sm w-auto" aria-label="Viewer layout" [ngModel]="layout()" (ngModelChange)="layout.set($event)">
+          @for (key of layouts; track key) { <option [value]="key">{{ layoutLabels[key] }}</option> }
+        </select>
         <div class="form-check form-switch m-0">
           <input class="form-check-input" type="checkbox" id="metadata" [ngModel]="metadata()" (ngModelChange)="metadata.set($event)" />
           <label class="form-check-label" for="metadata">Details panel open</label>
@@ -59,6 +64,7 @@ const initial = readOptions(window.location.search);
             [sasToken]="props().sasToken"
             [pageSize]="24"
             [showMetadata]="metadata()"
+            [viewerLayout]="layout()"
             [slideshowInterval]="3000"
             (kanozaReady)="onReady($event)"
             (kanozaSelect)="selected.set($event.detail.item.title ?? $event.detail.item.id)"
@@ -73,6 +79,8 @@ export class AppComponent {
   readonly images = demoImages;
   readonly sources = Object.keys(SOURCE_LABELS) as SourceId[];
   readonly sourceLabels = SOURCE_LABELS;
+  readonly layouts = Object.keys(LAYOUT_LABELS) as LayoutId[];
+  readonly layoutLabels = LAYOUT_LABELS;
   readonly themes = Object.keys(THEME_LABELS) as ThemeId[];
   readonly themeLabels = THEME_LABELS;
   readonly backends = BACKENDS.filter((b) => b.id !== 'sample');
@@ -82,6 +90,7 @@ export class AppComponent {
   readonly customUrl = signal(initial.customUrl);
   readonly theme = signal<ThemeId>(initial.theme);
   readonly metadata = signal(initial.metadata);
+  readonly layout = signal<LayoutId>(initial.layout);
   readonly selected = signal('Nothing selected yet');
   readonly error = signal('');
 

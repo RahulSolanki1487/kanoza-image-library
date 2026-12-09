@@ -8,6 +8,7 @@ import {
   type KanozaEventName,
   type Labels,
   type ThemeMode,
+  type ViewerLayout,
 } from '@kanoza/image-library';
 import '@kanoza/image-library/define';
 
@@ -59,6 +60,7 @@ export const KanozaImageLibrary = defineComponent({
     zoomMax: prop<number>(),
     zoomStep: prop<number>(),
     hideViewerTools: prop<string>(),
+    viewerLayout: prop<ViewerLayout>(),
     keepTransform: prop<boolean>(),
     keymap: prop<Record<string, string | readonly string[]>>(),
   },

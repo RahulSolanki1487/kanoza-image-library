@@ -60,6 +60,8 @@ export class KanozaImageViewer extends LitElement {
     metadataFields: { attribute: false },
     metadataTemplate: { attribute: false },
     hideMetadata: { type: Boolean },
+    layout: { type: String },
+    stripEdge: { state: true },
     snapshot: { state: true },
     slideshow: { state: true },
     exif: { state: true },
@@ -77,6 +79,8 @@ export class KanozaImageViewer extends LitElement {
   declare metadataFields: readonly string[];
   declare metadataTemplate: ((item: ImageItem) => unknown) | undefined;
   declare hideMetadata: boolean;
+  declare layout: 'default' | 'carousel';
+  declare stripEdge: { start: boolean; end: boolean };
   declare snapshot: ViewerState | undefined;
   declare slideshow: SlideshowStatus;
   declare exif: { id: string; info: ExifInfo } | undefined;
@@ -90,6 +94,7 @@ export class KanozaImageViewer extends LitElement {
   private swipeStart: Point | undefined;
   private preloaded = new Map<string, HTMLImageElement>();
   private exifRequest = 0;
+  private stripIndex = -1;
   private readonly onVisibility = (): void => {
     if (document.hidden) this.show?.hold('hidden');
     else this.show?.release('hidden');
@@ -105,6 +110,8 @@ export class KanozaImageViewer extends LitElement {
     this.hiddenTools = new Set();
     this.metadataFields = DEFAULT_METADATA_FIELDS;
     this.hideMetadata = false;
+    this.layout = 'default';
+    this.stripEdge = { start: true, end: true };
     this.slideshow = { playing: false, held: false };
     this.notice = '';
   }
@@ -166,6 +173,7 @@ export class KanozaImageViewer extends LitElement {
     if (state?.open && item) {
       this.preload(state.index);
       void this.loadExif(item);
+      this.syncStrip(state.index);
     }
   }
 
@@ -352,6 +360,44 @@ export class KanozaImageViewer extends LitElement {
     }
   }
 
+  // --- Carousel strip -----------------------------------------------------------------------
+  private get strip(): HTMLElement | null {
+    return this.querySelector<HTMLElement>('.kz-strip__track');
+  }
+
+  /** Keep the current thumbnail in view when the image changes, and refresh the edge fades and buttons. */
+  private syncStrip(index: number): void {
+    const track = this.strip;
+    if (!track || this.layout !== 'carousel') return;
+    if (index !== this.stripIndex) {
+      this.stripIndex = index;
+      const thumb = track.children[index] as HTMLElement | undefined;
+      thumb?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+    }
+    this.onStripScroll();
+  }
+
+  private onStripScroll = (): void => {
+    const track = this.strip;
+    if (!track) return;
+    const start = track.scrollLeft <= 1;
+    const end = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+    if (start !== this.stripEdge.start || end !== this.stripEdge.end) this.stripEdge = { start, end };
+  };
+
+  private scrollStrip(direction: 1 | -1): void {
+    const track = this.strip;
+    track?.scrollBy?.({ left: direction * track.clientWidth * 0.8, behavior: 'smooth' });
+  }
+
+  /** Vertical wheel movement over the strip scrolls it sideways. */
+  private onStripWheel(event: WheelEvent): void {
+    const track = event.currentTarget as HTMLElement;
+    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    event.preventDefault();
+    track.scrollLeft += event.deltaY;
+  }
+
   private async toggleFullscreen(): Promise<void> {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
@@ -420,6 +466,7 @@ export class KanozaImageViewer extends LitElement {
     return html`
       <dialog
         class="kz-viewer"
+        data-layout=${this.layout}
         aria-label=${t.viewer(title)}
         @keydown=${this.onKeydown}
         @cancel=${this.onCancel}
@@ -427,7 +474,11 @@ export class KanozaImageViewer extends LitElement {
         ${this.renderBar(controller, state, title, t)}
         ${this.renderProgress(state)}
         <div class="kz-viewer__body">
-          ${this.renderStage(controller, state, item, title, t)}
+          ${this.layout === 'carousel'
+            ? html`<div class="kz-viewer__main">
+                ${this.renderStage(controller, state, item, title, t)} ${this.renderStrip(controller, state, t)}
+              </div>`
+            : this.renderStage(controller, state, item, title, t)}
           ${state.panel && !this.hideMetadata ? this.renderPanel(controller, item, t) : nothing}
         </div>
         ${this.renderHints(t)} ${state.help ? this.renderHelp(controller, t) : nothing}
@@ -550,6 +601,39 @@ export class KanozaImageViewer extends LitElement {
       ${this.slideshow.playing
         ? html`<div class="kz-badge"><span class="kz-badge__dot"></span>${this.slideshow.held ? t.slideshowPaused : t.slideshowPlaying}</div>`
         : nothing}
+    </div>`;
+  }
+
+  private renderStrip(controller: ViewerController, state: ViewerState, t: Labels): TemplateResult {
+    const stepButton = (direction: 1 | -1, label: string, disabled: boolean): TemplateResult => html`<button
+      type="button"
+      class="kz-strip__step"
+      aria-label=${label}
+      ?disabled=${disabled}
+      @click=${() => this.scrollStrip(direction)}
+    >${icon(direction === 1 ? ICONS.next : ICONS.prev)}</button>`;
+    return html`<div class="kz-strip" data-start=${this.stripEdge.start} data-end=${this.stripEdge.end}>
+      ${stepButton(-1, t.stripPrevious, this.stripEdge.start)}
+      <ul class="kz-strip__track" aria-label=${t.imageStrip} @scroll=${this.onStripScroll} @wheel=${this.onStripWheel}>
+        ${controller.items.map(
+          (thumb, i) => html`<li class="kz-strip__item">
+            <button
+              type="button"
+              class="kz-strip__thumb"
+              aria-label=${thumb.title ?? thumb.id}
+              aria-current=${ifDefined(i === state.index ? 'true' : undefined)}
+              tabindex=${i === state.index ? 0 : -1}
+              @click=${() => {
+                controller.goTo(i);
+                this.show?.restart();
+              }}
+            >
+              <img src=${thumb.thumb ?? thumb.src} alt="" loading="lazy" draggable="false" />
+            </button>
+          </li>`,
+        )}
+      </ul>
+      ${stepButton(1, t.stripNext, this.stripEdge.end)}
     </div>`;
   }
 

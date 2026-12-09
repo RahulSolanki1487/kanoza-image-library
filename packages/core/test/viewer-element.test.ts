@@ -415,3 +415,82 @@ describe('events', () => {
     expect(rotate).toHaveBeenCalledWith({ rotation: 90 });
   });
 });
+
+describe('<kanoza-image-viewer> carousel layout', () => {
+  const thumbs = (el: Element): HTMLButtonElement[] => [...el.querySelectorAll<HTMLButtonElement>('.kz-strip__thumb')];
+
+  it('renders no strip in the default layout', async () => {
+    const { el } = await mount();
+    expect(el.querySelector('dialog')!.getAttribute('data-layout')).toBe('default');
+    expect(el.querySelector('.kz-strip')).toBeNull();
+    expect(el.querySelector('.kz-viewer__main')).toBeNull();
+  });
+
+  it('puts the stage and a strip with one thumbnail per image of the page in a main column', async () => {
+    const { el } = await mount({ layout: 'carousel' });
+    expect(el.querySelector('dialog')!.getAttribute('data-layout')).toBe('carousel');
+    const main = el.querySelector('.kz-viewer__main')!;
+    expect(main.querySelector('.kz-viewer__stage')).not.toBeNull();
+    expect(thumbs(el)).toHaveLength(3); // the fake page holds three images
+    expect(el.querySelector('.kz-strip__track')!.getAttribute('aria-label')).toBe('Image strip');
+  });
+
+  it('marks the current thumbnail and makes only it a tab stop', async () => {
+    const { el } = await mount({ layout: 'carousel' }, 1);
+    const buttons = thumbs(el);
+    expect(buttons.map((b) => b.getAttribute('aria-current'))).toEqual([null, 'true', null]);
+    expect(buttons.map((b) => b.tabIndex)).toEqual([-1, 0, -1]);
+    expect(buttons[1]!.getAttribute('aria-label')).toBe('img-2');
+  });
+
+  it('shows the clicked image and follows the keyboard', async () => {
+    const { el, controller } = await mount({ layout: 'carousel' });
+    thumbs(el)[2]!.click();
+    await flush(el);
+    expect(controller.state.index).toBe(2);
+    expect(text(el, '.kz-viewer__title')).toBe('img-3');
+    expect(thumbs(el)[2]!.getAttribute('aria-current')).toBe('true');
+    press(el, 'ArrowLeft');
+    await flush(el);
+    expect(thumbs(el)[1]!.getAttribute('aria-current')).toBe('true');
+  });
+
+  it('has previous and next buttons for the strip, named for assistive technology', async () => {
+    const { el } = await mount({ layout: 'carousel' });
+    const names = [...el.querySelectorAll('.kz-strip__step')].map((b) => b.getAttribute('aria-label'));
+    expect(names).toEqual(['Previous images', 'Next images']);
+  });
+
+  it('scrolls the strip by most of its width when a step button is used', async () => {
+    const { el } = await mount({ layout: 'carousel' });
+    const track = el.querySelector<HTMLElement>('.kz-strip__track')!;
+    const scrollBy = vi.fn();
+    Object.assign(track, { scrollBy });
+    Object.defineProperty(track, 'clientWidth', { value: 500 });
+    Object.defineProperty(track, 'scrollWidth', { value: 1500 });
+    track.dispatchEvent(new Event('scroll')); // the browser reports there is more to the right
+    await flush(el);
+    (el.querySelectorAll('.kz-strip__step')[1] as HTMLButtonElement).click();
+    expect(scrollBy).toHaveBeenCalledWith({ left: 400, behavior: 'smooth' });
+  });
+
+  it('turns vertical wheel movement over the strip into sideways scrolling', async () => {
+    const { el } = await mount({ layout: 'carousel' });
+    const track = el.querySelector<HTMLElement>('.kz-strip__track')!;
+    const event = new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true });
+    track.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(track.scrollLeft).toBe(120);
+  });
+});
+
+describe('ViewerController.goTo', () => {
+  it('moves to another image of the page, and ignores the current one', () => {
+    const controller = new ViewerController(new FakePort(), defaultViewerSettings);
+    controller.open(0);
+    expect(controller.goTo(2)).toBe(true);
+    expect(controller.state.index).toBe(2);
+    expect(controller.goTo(2)).toBe(false);
+    expect(controller.goTo(9)).toBe(false);
+  });
+});

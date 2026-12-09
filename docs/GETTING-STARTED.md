@@ -130,6 +130,7 @@ Address-bar options (same in all three apps):
 | `?backend=python\|csharp\|java` | Choose a reference backend (with `source=http`) |
 | `?mode=dark` | Dark theme |
 | `?theme=brand` | The Sass-compiled brand theme |
+| `?layout=carousel` | Use the carousel viewer layout |
 | `?metadata=1` | Open the viewer with the details panel showing |
 | `?open=N` | Open image N as soon as the grid is ready |
 

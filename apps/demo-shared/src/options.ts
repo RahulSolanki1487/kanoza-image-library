@@ -2,6 +2,8 @@ import { BACKENDS, MOCK_ORIGIN, MOCK_SAS } from './backends.js';
 
 export type SourceId = 'array' | 's3' | 'azure' | 'http';
 export type ThemeId = 'default' | 'brand' | 'dark';
+export type LayoutId = 'default' | 'carousel';
+export const LAYOUT_LABELS: Readonly<Record<LayoutId, string>> = { default: 'Viewer: classic', carousel: 'Viewer: carousel' };
 
 export const SOURCE_LABELS: Readonly<Record<SourceId, string>> = {
   array: 'URL array',
@@ -23,6 +25,7 @@ export interface DemoOptions {
   customUrl: string;
   theme: ThemeId;
   metadata: boolean;
+  layout: LayoutId;
   /** 1-based image to open on load (for screenshots and docs), or 0. */
   open: number;
 }
@@ -31,7 +34,7 @@ const isSource = (value: string | null): value is SourceId => value === 'array' 
 
 /**
  * Reads the page's query string. `?api=URL` picks an HTTP backend, `?mode=dark` the dark theme,
- * `?theme=brand` the brand theme, `?source=`, `?metadata=1` and `?open=N` as documented in docs/GETTING-STARTED.md.
+ * `?theme=brand` the brand theme, `?source=`, `?layout=carousel`, `?metadata=1` and `?open=N` as documented in docs/GETTING-STARTED.md.
  */
 export function readOptions(search: string): DemoOptions {
   const params = new URLSearchParams(search);
@@ -45,6 +48,7 @@ export function readOptions(search: string): DemoOptions {
     customUrl: api,
     theme,
     metadata: params.get('metadata') === '1',
+    layout: params.get('layout') === 'carousel' ? 'carousel' : 'default',
     open: Number(params.get('open')) || 0,
   };
 }

@@ -39,6 +39,9 @@ export interface Labels {
   previousImage: string;
   nextImage: string;
   imageDetails: string;
+  imageStrip: string;
+  stripPrevious: string;
+  stripNext: string;
   copy: (field: string) => string;
   copied: string;
   slideshowPlaying: string;
@@ -94,6 +97,9 @@ export const defaultLabels: Labels = {
   previousImage: 'Previous image',
   nextImage: 'Next image',
   imageDetails: 'Image details',
+  imageStrip: 'Image strip',
+  stripPrevious: 'Previous images',
+  stripNext: 'Next images',
   copy: (field) => `Copy ${field}`,
   copied: 'Copied',
   slideshowPlaying: 'Slideshow playing',

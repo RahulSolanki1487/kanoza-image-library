@@ -16,6 +16,8 @@ import { defaultLabels, type Labels } from './labels.js';
 
 export type Density = 'sm' | 'md' | 'lg';
 export type ThemeMode = 'light' | 'dark' | 'auto';
+/** `carousel`: one big image, a scrolling thumbnail strip under it, and the details panel on the right. */
+export type ViewerLayout = 'default' | 'carousel';
 
 const DENSITIES: ReadonlyArray<readonly [Density, keyof Labels]> = [
   ['sm', 'small'],
@@ -87,6 +89,7 @@ export class KanozaImageLibrary extends LitElement {
     zoomMax: { type: Number, attribute: 'zoom-max' },
     zoomStep: { type: Number, attribute: 'zoom-step' },
     hideViewerTools: { attribute: 'hide-viewer-tools' },
+    viewerLayout: { type: String, attribute: 'viewer-layout' },
     keepTransform: { type: Boolean, attribute: 'keep-transform' },
     keymap: { attribute: false },
     state: { state: true },
@@ -129,6 +132,7 @@ export class KanozaImageLibrary extends LitElement {
   declare zoomMax: number;
   declare zoomStep: number;
   declare hideViewerTools: string;
+  declare viewerLayout: ViewerLayout;
   declare keepTransform: boolean;
   declare keymap: KeymapOverrides | undefined;
   declare viewer: ViewerController | undefined;
@@ -158,6 +162,7 @@ export class KanozaImageLibrary extends LitElement {
     this.showCount = true;
     this.showMetadata = false;
     this.hideMetadata = false;
+    this.viewerLayout = 'default';
     this.metadataFields = DEFAULT_METADATA_FIELDS;
     this.slideshowInterval = 4000;
     this.slideshowLoop = true;
@@ -466,6 +471,7 @@ export class KanozaImageLibrary extends LitElement {
       .metadataFields=${fields}
       .metadataTemplate=${this.metadataTemplate}
       .hideMetadata=${this.hideMetadata}
+      .layout=${this.viewerLayout === 'carousel' ? 'carousel' : 'default'}
       @kanoza-close=${this.onViewerClosed}
     ></kanoza-image-viewer>`;
   }

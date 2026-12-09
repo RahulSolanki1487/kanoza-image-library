@@ -1,4 +1,4 @@
-export { KanozaImageLibrary, type Density, type ThemeMode } from './element/kanoza-image-library.js';
+export { KanozaImageLibrary, type Density, type ThemeMode, type ViewerLayout } from './element/kanoza-image-library.js';
 export { defineKanozaImageLibrary } from './define.js';
 export { defaultLabels, type Labels } from './element/labels.js';
 export { StaticImageProvider } from './providers/static-provider.js';

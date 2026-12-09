@@ -166,6 +166,7 @@ Global tokens come first; per-part tokens default to `null`, which means "use th
 | Empty and error states | `state-color`, `state-error-bg`, `state-error-border-color`, `state-error-color`, `skeleton-cell-bg` |
 | Viewer overlay and bar | `overlay-bg`, `viewer-backdrop`, `viewer-bar-bg`, `viewer-bar-border-color`, `viewer-bar-color`, `viewer-muted-color`, `viewer-focus-ring-color` |
 | Viewer buttons | `viewer-tool-bg`, `viewer-tool-color`, `viewer-tool-border-color`, `viewer-tool-hover-bg`, `viewer-tool-pressed-bg`, `viewer-tool-pressed-color`, `viewer-tool-radius` |
+| Carousel strip | `strip-bg`, `strip-border-color`, `strip-active-color`, `strip-thumb-radius`, `strip-thumb-width`, `strip-button-bg`, `strip-button-color`, `strip-button-border-color` |
 | Viewer stage | `stage-bg`, `stage-image-radius`, `stage-image-shadow` |
 | Previous/next buttons | `nav-bg`, `nav-color`, `nav-border-color`, `nav-hover-bg` |
 | Slideshow progress | `progress-bg`, `progress-fill` |

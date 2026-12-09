@@ -162,6 +162,11 @@ export class ViewerController {
     return false;
   }
 
+  /** Show another image of the current page (the carousel strip uses this). */
+  goTo(index: number): boolean {
+    return index === this.current.index ? false : this.moveTo(index);
+  }
+
   async first(): Promise<boolean> {
     return this.port.state.page > 1 ? this.changePage(1, 'first') : this.moveTo(0);
   }
