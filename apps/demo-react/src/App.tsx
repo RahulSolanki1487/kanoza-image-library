@@ -9,6 +9,7 @@ import {
   demoImages,
   readOptions,
   sourceProps,
+  layoutProps,
   type LayoutId,
   type SourceId,
   type ThemeId,
@@ -58,7 +59,7 @@ export function App() {
             )}
           </>
         )}
-        <select className="form-select form-select-sm w-auto" aria-label="Viewer layout" value={layout} onChange={(e) => setLayout(e.target.value as LayoutId)}>
+        <select className="form-select form-select-sm w-auto" aria-label="Layout" value={layout} onChange={(e) => setLayout(e.target.value as LayoutId)}>
           {(Object.keys(LAYOUT_LABELS) as LayoutId[]).map((key) => <option key={key} value={key}>{LAYOUT_LABELS[key]}</option>)}
         </select>
         <div className="form-check form-switch m-0">
@@ -77,7 +78,7 @@ export function App() {
           sasToken={props.sasToken}
           pageSize={12}
           showMetadata={metadata}
-          viewerLayout={layout}
+          {...layoutProps(layout)}
           slideshowInterval={3000}
           onKanozaReady={onReady}
           onKanozaSelect={(e) => setSelected(e.detail.item.title ?? e.detail.item.id)}

@@ -18,6 +18,8 @@ export type Density = 'sm' | 'md' | 'lg';
 export type ThemeMode = 'light' | 'dark' | 'auto';
 /** `carousel`: one big image, a scrolling thumbnail strip under it, and the details panel on the right. */
 export type ViewerLayout = 'default' | 'carousel';
+/** `grid` is the thumbnail grid (images open in the viewer); `carousel` shows the carousel on the page itself. */
+export type GalleryLayout = 'grid' | 'carousel';
 
 const DENSITIES: ReadonlyArray<readonly [Density, keyof Labels]> = [
   ['sm', 'small'],
@@ -90,6 +92,7 @@ export class KanozaImageLibrary extends LitElement {
     zoomStep: { type: Number, attribute: 'zoom-step' },
     hideViewerTools: { attribute: 'hide-viewer-tools' },
     viewerLayout: { type: String, attribute: 'viewer-layout' },
+    layout: { type: String },
     keepTransform: { type: Boolean, attribute: 'keep-transform' },
     keymap: { attribute: false },
     state: { state: true },
@@ -133,6 +136,7 @@ export class KanozaImageLibrary extends LitElement {
   declare zoomStep: number;
   declare hideViewerTools: string;
   declare viewerLayout: ViewerLayout;
+  declare layout: GalleryLayout;
   declare keepTransform: boolean;
   declare keymap: KeymapOverrides | undefined;
   declare viewer: ViewerController | undefined;
@@ -145,6 +149,9 @@ export class KanozaImageLibrary extends LitElement {
   private colorScheme: MediaQueryList | undefined;
   private readonly onSchemeChange = (): void => this.applyTheme();
   private ready = false;
+  /** Set by navigation (page, folder, search, source) so the on-page carousel restarts on the first image. */
+  private reselect = false;
+  private carouselOpening = false;
   private shownPage = 1;
   private startToken = 0;
   private readonly retried = new Set<string>();
@@ -163,6 +170,7 @@ export class KanozaImageLibrary extends LitElement {
     this.showMetadata = false;
     this.hideMetadata = false;
     this.viewerLayout = 'default';
+    this.layout = 'grid';
     this.metadataFields = DEFAULT_METADATA_FIELDS;
     this.slideshowInterval = 4000;
     this.slideshowLoop = true;
@@ -195,11 +203,13 @@ export class KanozaImageLibrary extends LitElement {
 
   // --- Public API ---------------------------------------------------------------------------
   goToPage(page: number): Promise<void> {
+    this.reselect = true;
     return this.controller?.goToPage(page) ?? Promise.resolve();
   }
 
   openFolder(path: string): Promise<void> {
     this.dispatchEvent(new CustomEvent('kanoza-folder-change', { detail: { folder: path } }));
+    this.reselect = true;
     return this.controller?.openFolder(path) ?? Promise.resolve();
   }
 
@@ -231,7 +241,7 @@ export class KanozaImageLibrary extends LitElement {
   }
 
   close(): void {
-    this.viewer?.close();
+    if (this.layout !== 'carousel') this.viewer?.close(); // the on-page carousel has nothing to close
   }
 
   next(): Promise<boolean> {
@@ -290,11 +300,30 @@ export class KanozaImageLibrary extends LitElement {
   // --- Lifecycle ----------------------------------------------------------------------------
   protected override willUpdate(changed: PropertyValues<this>): void {
     const sourceChanged = SOURCE_PROPS.some((name) => changed.has(name));
+    if (changed.has('layout') && this.viewer) {
+      this.viewer.close();
+      this.viewer = undefined; // grid and carousel place the viewer differently: start a fresh one
+      this.reselect = true;
+    }
     if (this.viewer && sourceChanged) this.viewer.close();
+    if (sourceChanged) this.reselect = true;
     if (sourceChanged) this.start();
   }
 
+  /** On-page carousel: keep the viewer open on the first image of whatever the gallery just loaded. */
+  private ensureCarousel(): void {
+    const state = this.state;
+    if (this.layout !== 'carousel' || state?.status !== 'ready' || state.items.length === 0) return;
+    if ((this.viewer && !this.reselect) || this.carouselOpening) return;
+    this.reselect = false;
+    this.viewer?.close();
+    this.viewer = undefined;
+    this.carouselOpening = true;
+    void this.open(0).finally(() => (this.carouselOpening = false));
+  }
+
   protected override updated(changed: PropertyValues<this>): void {
+    this.ensureCarousel();
     if (changed.has('theme')) this.applyTheme();
     if (changed.has('density')) this.setAttribute('data-density', this.density);
     if (changed.has('fit')) this.setAttribute('data-fit', this.fit);
@@ -393,7 +422,10 @@ export class KanozaImageLibrary extends LitElement {
   private onSearch(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
     clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => void this.controller?.setQuery(value), SEARCH_DEBOUNCE_MS);
+    this.searchTimer = setTimeout(() => {
+      this.reselect = true;
+      void this.controller?.setQuery(value);
+    }, SEARCH_DEBOUNCE_MS);
   }
 
   private select(item: ImageItem, index: number): void {
@@ -453,7 +485,7 @@ export class KanozaImageLibrary extends LitElement {
       ${this.renderToolbar(state, t)} ${this.renderMeta(state, t)}
       ${state.status === 'error' ? this.renderError(state, t) : nothing}
       ${this.hideFolders ? nothing : this.renderFolders(state)} ${this.renderBody(state, t)}
-      ${this.renderPager(state, t)} ${this.renderViewer()}
+      ${this.renderPager(state, t)} ${this.layout === 'carousel' ? nothing : this.renderViewer()}
     `;
   }
 
@@ -471,7 +503,8 @@ export class KanozaImageLibrary extends LitElement {
       .metadataFields=${fields}
       .metadataTemplate=${this.metadataTemplate}
       .hideMetadata=${this.hideMetadata}
-      .layout=${this.viewerLayout === 'carousel' ? 'carousel' : 'default'}
+      .layout=${this.layout === 'carousel' || this.viewerLayout === 'carousel' ? 'carousel' : 'default'}
+      .inline=${this.layout === 'carousel'}
       @kanoza-close=${this.onViewerClosed}
     ></kanoza-image-viewer>`;
   }
@@ -594,6 +627,7 @@ export class KanozaImageLibrary extends LitElement {
       return html`<div class="kz-state"><strong>${t.empty}</strong><span>${t.emptyHint}</span></div>`;
     }
     if (state.items.length === 0) return nothing;
+    if (this.layout === 'carousel') return this.renderViewer();
     const numeric = Number(this.columns);
     const fixed = Number.isInteger(numeric) && numeric > 0;
     return html`<ul

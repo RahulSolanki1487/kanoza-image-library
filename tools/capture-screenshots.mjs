@@ -29,10 +29,10 @@ const shots = [
   { name: 'grid-brand', query: 'theme=brand', size: { width: 1200, height: 900 }, element: true },
   { name: 'viewer', query: 'open=3', size: { width: 1200, height: 820 }, viewer: true },
   { name: 'viewer-details', query: 'open=3&metadata=1', size: { width: 1200, height: 820 }, viewer: true },
-  { name: 'viewer-carousel', query: 'layout=carousel&open=3&metadata=1', size: { width: 1440, height: 900 }, viewer: true },
+  { name: 'viewer-carousel', query: 'layout=viewer-carousel&open=3&metadata=1', size: { width: 1440, height: 900 }, viewer: true },
   { name: 'mobile', query: 'theme=brand', size: { width: 390, height: 780 }, element: true },
   { name: 'mobile-viewer', query: 'open=3&metadata=1', size: { width: 390, height: 780 }, viewer: true },
-  { name: 'mobile-carousel', query: 'layout=carousel&open=3&metadata=1', size: { width: 390, height: 844 }, viewer: true },
+  { name: 'mobile-carousel', query: 'layout=viewer-carousel&open=3&metadata=1', size: { width: 390, height: 844 }, viewer: true },
 ];
 
 await mkdir(outDir, { recursive: true });

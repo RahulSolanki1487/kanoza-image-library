@@ -10,6 +10,7 @@ import {
   demoImages,
   readOptions,
   sourceProps,
+  layoutProps,
   type LayoutId,
   type SourceId,
   type ThemeId,
@@ -57,7 +58,7 @@ function onReady(event: KanozaEvent<'kanoza-ready'>) {
         <input v-if="backend === 'custom'" v-model="customUrl" class="form-control form-control-sm w-auto"
           aria-label="Custom backend URL" placeholder="https://host/api/images" />
       </template>
-      <select v-model="layout" class="form-select form-select-sm w-auto" aria-label="Viewer layout">
+      <select v-model="layout" class="form-select form-select-sm w-auto" aria-label="Layout">
         <option v-for="key in layouts" :key="key" :value="key">{{ LAYOUT_LABELS[key] }}</option>
       </select>
       <div class="form-check form-switch m-0">
@@ -80,7 +81,8 @@ function onReady(event: KanozaEvent<'kanoza-ready'>) {
       :sas-token="props.sasToken"
       :page-size="12"
       :show-metadata="metadata"
-      :viewer-layout="layout"
+      :layout="layoutProps(layout).layout"
+      :viewer-layout="layoutProps(layout).viewerLayout"
       :slideshow-interval="3000"
       @kanoza-ready="onReady"
       @kanoza-select="(e) => (selected = e.detail.item.title ?? e.detail.item.id)"

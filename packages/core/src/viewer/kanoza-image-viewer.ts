@@ -61,6 +61,7 @@ export class KanozaImageViewer extends LitElement {
     metadataTemplate: { attribute: false },
     hideMetadata: { type: Boolean },
     layout: { type: String },
+    inline: { type: Boolean },
     stripEdge: { state: true },
     snapshot: { state: true },
     slideshow: { state: true },
@@ -80,6 +81,8 @@ export class KanozaImageViewer extends LitElement {
   declare metadataTemplate: ((item: ImageItem) => unknown) | undefined;
   declare hideMetadata: boolean;
   declare layout: 'default' | 'carousel';
+  /** Render on the page instead of as a full-screen modal; the close control and Esc are off. */
+  declare inline: boolean;
   declare stripEdge: { start: boolean; end: boolean };
   declare snapshot: ViewerState | undefined;
   declare slideshow: SlideshowStatus;
@@ -112,6 +115,7 @@ export class KanozaImageViewer extends LitElement {
     this.metadataFields = DEFAULT_METADATA_FIELDS;
     this.hideMetadata = false;
     this.layout = 'default';
+    this.inline = false;
     this.stripEdge = { start: true, end: true };
     this.slideshow = { playing: false, held: false };
     this.notice = '';
@@ -163,7 +167,8 @@ export class KanozaImageViewer extends LitElement {
   private attach(): void {
     const dialog = this.dialog;
     if (dialog && !dialog.open && this.snapshot?.open !== false) {
-      if (typeof dialog.showModal === 'function') dialog.showModal();
+      if (this.inline && typeof dialog.show === 'function') dialog.show();
+      else if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
     }
     const stage = this.querySelector<HTMLElement>('.kz-viewer__stage');
@@ -272,6 +277,7 @@ export class KanozaImageViewer extends LitElement {
     if (action === 'info' && this.hideMetadata) return;
     switch (action) {
       case 'close':
+        if (this.inline && !controller.state.help) return;
         if (controller.state.help) controller.toggleHelp();
         else controller.close();
         return;
@@ -479,6 +485,7 @@ export class KanozaImageViewer extends LitElement {
       <dialog
         class="kz-viewer"
         data-layout=${this.layout}
+        data-inline=${ifDefined(this.inline ? '' : undefined)}
         aria-label=${t.viewer(title)}
         @keydown=${this.onKeydown}
         @cancel=${this.onCancel}
@@ -520,7 +527,7 @@ export class KanozaImageViewer extends LitElement {
 
   private renderBar(controller: ViewerController, state: ViewerState, title: string, t: Labels): TemplateResult {
     const hidden = this.hiddenTools;
-    const visible = this.tools().filter((tool) => !hidden.has(tool.group) && !(tool.id === 'info' && this.hideMetadata));
+    const visible = this.tools().filter((tool) => !hidden.has(tool.group) && !(tool.id === 'info' && this.hideMetadata) && !(this.inline && tool.id === 'close'));
     return html`<div
       class="kz-viewer__bar"
       role="toolbar"
