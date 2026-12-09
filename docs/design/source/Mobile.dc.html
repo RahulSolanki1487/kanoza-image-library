@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mobile screens</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:880px;height:860px;box-sizing:border-box;padding:40px 50px;background:#e9ecef;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;display:flex;gap:60px;justify-content:center">
+
+<div style="display:flex;flex-direction:column;gap:10px;align-items:center">
+<span style="font-size:14px;color:#495057;font-weight:600">Grid (phone)</span>
+<div style="width:360px;height:772px;box-sizing:border-box;border:8px solid #212529;border-radius:40px;background:#fff;overflow:hidden;padding:16px 12px;display:flex;flex-direction:column;gap:12px;color:#212529">
+<nav aria-label="Breadcrumb" style="display:flex;align-items:center;gap:6px;font-size:14px;margin-top:12px">
+<a href="#" style="color:#0d6efd;text-decoration:none">Library</a><span style="color:#6c757d">/</span><a href="#" style="color:#0d6efd;text-decoration:none">trips</a><span style="color:#6c757d">/</span><span style="font-weight:600">2026</span>
+</nav>
+<div style="display:flex;gap:8px">
+<input type="search" aria-label="Search images" placeholder="Search images" style="box-sizing:border-box;flex:1;height:44px;border:1px solid #ced4da;border-radius:6px;padding:0 12px;font-size:16px;font-family:inherit">
+<button aria-label="Change density" style="width:44px;height:44px;border:1px solid #0d6efd;border-radius:6px;background:#fff;color:#0d6efd;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/></svg></button>
+</div>
+<div style="font-size:13px;color:#6c757d">Showing <strong style="color:#212529">1–24</strong> of <strong style="color:#212529">137</strong> images</div>
+<div style="display:flex;gap:8px;overflow:hidden">
+<sc-for list="{{folders}}" as="f" hint-placeholder-count="3">
+<button style="flex:none;height:44px;padding:0 14px;border:1px solid #dee2e6;border-radius:22px;background:#f8f9fa;color:#212529;font-size:14px;display:flex;align-items:center;gap:8px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>{{f}}</button>
+</sc-for>
+</div>
+<div role="list" aria-label="Images" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="12">
+<div role="listitem" style="aspect-ratio:1 / 1"><button aria-label="{{t.label}}" style="display:block;width:100%;height:100%;padding:0;border:0;border-radius:6px;position:relative;overflow:hidden;{{t.style}}"><span style="position:absolute;left:0;right:0;bottom:0;height:34%;background:{{t.hill}};border-radius:60% 60% 0 0 / 40% 40% 0 0"></span></button></div>
+</sc-for>
+</div>
+<nav aria-label="Pagination" style="display:flex;align-items:center;justify-content:space-between;margin-top:auto">
+<button style="height:44px;padding:0 16px;border:1px solid #dee2e6;background:#fff;color:#6c757d;border-radius:6px;font-size:14px" disabled>Previous</button>
+<span style="font-size:13px;color:#6c757d">Page 1 of 6</span>
+<button style="height:44px;padding:0 16px;border:1px solid #0d6efd;background:#fff;color:#0d6efd;border-radius:6px;font-size:14px">Next</button>
+</nav>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:10px;align-items:center">
+<span style="font-size:14px;color:#495057;font-weight:600">Viewer with details sheet (phone)</span>
+<div style="width:360px;height:772px;box-sizing:border-box;border:8px solid #212529;border-radius:40px;background:#101215;overflow:hidden;display:flex;flex-direction:column;color:#f8f9fa">
+<div style="height:64px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 8px 8px 16px">
+<div style="display:flex;flex-direction:column"><span style="font-size:15px;font-weight:600">beach-sunset.jpg</span><span style="font-size:12px;color:#adb5bd">Image 3 of 24</span></div>
+<button aria-label="Close" style="width:44px;height:44px;border:0;background:transparent;color:#f8f9fa;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+</div>
+<div style="height:250px;flex:none;display:flex;align-items:center;justify-content:center;position:relative">
+<div role="img" aria-label="beach-sunset.jpg" style="width:300px;height:210px;border-radius:6px;background:linear-gradient(170deg,#fcd34d 0%,#fb923c 38%,#be185d 70%,#312e81 100%);position:relative;overflow:hidden"><span style="position:absolute;left:58%;top:30%;width:48px;height:48px;border-radius:50%;background:#fef3c7"></span><span style="position:absolute;left:0;right:0;bottom:0;height:34%;background:#1e1b4b"></span></div>
+</div>
+<div role="toolbar" aria-label="Viewer tools" style="height:52px;flex:none;display:flex;align-items:center;justify-content:center;gap:2px;border-top:1px solid #2b3035;border-bottom:1px solid #2b3035;background:#16191d">
+<sc-for list="{{tools}}" as="t" hint-placeholder-count="6">
+<button aria-label="{{t.label}}" style="width:44px;height:44px;border-radius:8px;border:0;background:{{t.bg}};color:#f8f9fa;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.d}}"/></svg></button>
+</sc-for>
+</div>
+<aside aria-label="Image details" style="flex:1;background:#1a1d21;border-radius:16px 16px 0 0;padding:8px 20px 0;margin-top:8px;overflow:hidden">
+<div style="width:40px;height:4px;border-radius:2px;background:#495057;margin:0 auto 10px"></div>
+<h2 style="margin:0 0 6px;font-size:15px;font-weight:600">Image details</h2>
+<dl style="margin:0">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<div style="display:flex;align-items:center;gap:8px;min-height:40px;border-bottom:1px solid #2b3035"><dt style="width:92px;flex:none;font-size:13px;color:#adb5bd">{{r.k}}</dt><dd style="margin:0;font-size:14px;color:#f8f9fa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{r.v}}</dd></div>
+</sc-for>
+</dl>
+</aside>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":860}}'>
+class Component extends DCLogic {
+renderVals() {
+const pal = [['#0ea5e9','#6366f1','#1e3a8a'],['#f59e0b','#ef4444','#7c2d12'],['#10b981','#06b6d4','#064e3b'],['#a855f7','#ec4899','#581c87'],['#f97316','#facc15','#9a3412'],['#14b8a6','#3b82f6','#134e4a'],['#64748b','#0f172a','#1e293b'],['#84cc16','#22c55e','#365314']];
+const tiles = Array.from({length:12},(_,i)=>{const p=pal[(i*3)%8];return {label:'image-'+(i+1)+'.jpg',hill:p[2],style:'background:linear-gradient('+(120+i*17)+'deg,'+p[0]+','+p[1]+');'};});
+const tool=(label,d,on)=>({label,d,bg:on?'#0d6efd':'transparent'});
+return {
+folders:['Lisbon','Porto','Algarve'],
+tiles,
+tools:[tool('Zoom out','M21 21l-4.35-4.35M8 11h6M19 11a8 8 0 11-16 0 8 8 0 0116 0z'),tool('Zoom in','M21 21l-4.35-4.35M11 8v6M8 11h6M19 11a8 8 0 11-16 0 8 8 0 0116 0z'),tool('Rotate left','M1 4v6h6M3.51 15a9 9 0 102.13-9.36L1 10'),tool('Rotate right','M23 4v6h-6M20.49 15a9 9 0 11-2.12-9.36L23 10'),tool('Play slideshow','M5 3l14 9-14 9V3z'),tool('Hide details','M12 22a10 10 0 100-20 10 10 0 000 20zM12 16v-4M12 8h.01',true)],
+rows:[{k:'Name',v:'beach-sunset.jpg'},{k:'Format',v:'JPEG'},{k:'Size',v:'4.8 MB'},{k:'Dimensions',v:'6000 × 4000 px'},{k:'Modified',v:'12 Aug 2026'},{k:'Camera',v:'Fujifilm X-T5'},{k:'Exposure',v:'1/250 s · f/8 · ISO 160'}]
+};
+}
+}
+</script>
+</body>
+</html>

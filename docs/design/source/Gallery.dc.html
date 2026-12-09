@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gallery grid</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:1280px;height:1160px;box-sizing:border-box;padding:32px;background:#ffffff;color:#212529;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:16px;display:flex;flex-direction:column;gap:16px">
+
+<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+<nav aria-label="Breadcrumb" style="display:flex;align-items:center;gap:8px;font-size:16px">
+<a href="#" style="color:#0d6efd;text-decoration:none">Library</a><span style="color:#6c757d">/</span>
+<a href="#" style="color:#0d6efd;text-decoration:none">trips</a><span style="color:#6c757d">/</span>
+<span style="color:#212529;font-weight:600" aria-current="page">2026</span>
+</nav>
+<div style="display:flex;align-items:center;gap:12px">
+<div style="position:relative;width:260px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6c757d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;left:12px;top:12px"><path d="M21 21l-4.35-4.35M19 11a8 8 0 11-16 0 8 8 0 0116 0z"/></svg>
+<input type="search" aria-label="Search images" placeholder="Search images" style="box-sizing:border-box;width:100%;height:40px;border:1px solid #ced4da;border-radius:6px;padding:0 12px 0 36px;font-size:16px;font-family:inherit;color:#212529">
+</div>
+<div role="group" aria-label="Density" style="display:flex">
+<button aria-pressed="false" style="height:40px;min-width:44px;border:1px solid #0d6efd;background:#fff;color:#0d6efd;border-radius:6px 0 0 6px;font-size:14px;cursor:pointer">S</button>
+<button aria-pressed="true" style="height:40px;min-width:44px;border:1px solid #0d6efd;background:#0d6efd;color:#fff;margin-left:-1px;font-size:14px;cursor:pointer">M</button>
+<button aria-pressed="false" style="height:40px;min-width:44px;border:1px solid #0d6efd;background:#fff;color:#0d6efd;margin-left:-1px;border-radius:0 6px 6px 0;font-size:14px;cursor:pointer">L</button>
+</div>
+</div>
+</div>
+
+<div style="display:flex;align-items:center;justify-content:space-between;font-size:14px;color:#6c757d">
+<span aria-live="polite">Showing <strong style="color:#212529">1–24</strong> of <strong style="color:#212529">137</strong> images</span>
+<span>4 folders</span>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+<sc-for list="{{folders}}" as="f" hint-placeholder-count="4">
+<button style="display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;border:1px solid #dee2e6;border-radius:8px;background:#f8f9fa;color:#212529;font-size:16px;text-align:left;cursor:pointer">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+<span style="flex:1">{{f.name}}</span><span style="font-size:13px;color:#6c757d">{{f.count}}</span>
+</button>
+</sc-for>
+</div>
+
+<div role="list" aria-label="Images" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="24">
+<div role="listitem" style="aspect-ratio:1 / 1">
+<button aria-label="{{t.label}}" style="display:block;width:100%;height:100%;padding:0;border:0;border-radius:8px;cursor:pointer;position:relative;overflow:hidden;{{t.style}}">
+<span style="position:absolute;left:0;right:0;bottom:0;height:34%;background:{{t.hill}};border-radius:60% 60% 0 0 / 40% 40% 0 0"></span>
+<span style="position:absolute;left:16%;top:16%;width:18%;aspect-ratio:1 / 1;border-radius:50%;background:rgba(255,255,255,.7)"></span>
+</button>
+</div>
+</sc-for>
+</div>
+
+<nav aria-label="Pagination" style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px">
+<button style="height:40px;padding:0 16px;border:1px solid #dee2e6;background:#fff;color:#6c757d;border-radius:6px;font-size:14px" disabled>Previous</button>
+<sc-for list="{{pages}}" as="p" hint-placeholder-count="6">
+<button aria-label="Page {{p.n}}" style="height:40px;min-width:40px;border:1px solid {{p.border}};background:{{p.bg}};color:{{p.fg}};border-radius:6px;font-size:14px;cursor:pointer">{{p.n}}</button>
+</sc-for>
+<button style="height:40px;padding:0 16px;border:1px solid #dee2e6;background:#fff;color:#0d6efd;border-radius:6px;font-size:14px;cursor:pointer">Next</button>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1160}}'>
+class Component extends DCLogic {
+renderVals() {
+const pal = [['#0ea5e9','#6366f1','#1e3a8a'],['#f59e0b','#ef4444','#7c2d12'],['#10b981','#06b6d4','#064e3b'],['#a855f7','#ec4899','#581c87'],['#f97316','#facc15','#9a3412'],['#14b8a6','#3b82f6','#134e4a'],['#64748b','#0f172a','#1e293b'],['#84cc16','#22c55e','#365314']];
+const names=['beach-sunset','harbour','market','old-town','cliffs','lake-morning','train','café','forest-path','night-sky','bridge','rooftops'];
+const tiles = Array.from({length:24},(_,i)=>{
+const p = pal[(i*3+ (i>11?2:0))%8];
+const sel = i===6;
+return {label: names[i%12]+(i>11?'-'+(i-10):'')+'.jpg'+(sel?' (selected)':''), hill: p[2], style:'background:linear-gradient('+(120+i*17)+'deg,'+p[0]+','+p[1]+');'+(sel?'outline:3px solid #0d6efd;outline-offset:2px;':'')};
+});
+return {
+folders:[{name:'Lisbon',count:42},{name:'Porto',count:31},{name:'Algarve',count:58},{name:'Sintra',count:6}],
+tiles,
+pages:[1,2,3,4,5,6].map(n=>({n, bg:n===1?'#0d6efd':'#fff', fg:n===1?'#fff':'#0d6efd', border:n===1?'#0d6efd':'#dee2e6'}))
+};
+}
+}
+</script>
+</body>
+</html>
