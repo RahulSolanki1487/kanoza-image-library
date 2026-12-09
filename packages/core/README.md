@@ -47,6 +47,7 @@ import '@kanoza/image-library/define'; // registers <kanoza-image-library>
 | `urlResolver` | `(key) => string or { src, expiresAt }` | none | S3: your own (presigned) URL for each key |
 | `listUrlResolver` | `(url) => string` | none | S3: sign the listing request, for buckets that are not publicly listable |
 | `folder` | string | `""` | Folder (key prefix) to start in |
+| `layout` | `'grid' | 'carousel'` | `grid` | `carousel` turns the page itself into the carousel (big image, thumbnail strip, details panel inline, no popup); search, folders and paging still work |
 | `viewer-layout` | `'default' \| 'carousel'` | `default` | Viewer layout. `carousel`: one big image, a scrolling thumbnail strip under it, details on the right (strip under the image on phones) |
 | `show-metadata` | boolean | false | Open the viewer with the details panel showing |
 | `hide-metadata` | boolean | false | Remove the details panel and its button |

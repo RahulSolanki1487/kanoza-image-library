@@ -56,7 +56,7 @@ The first release is a major changeset (`.changeset/v1.md`) that moves all four 
 - [ ] CI is green on `main` (frontend, Python, C#, Java and end-to-end jobs).
 - [ ] `npm run size` passes (the budgets are in `packages/core/scripts/check-size.mjs`).
 - [ ] The README screenshots are current (`npm run screenshots`).
-- [ ] `npm pack --dry-run` lists only `dist/` (and `scss/` for the core package).
+- [ ] `npm pack --dry-run` lists only `dist/` (and `scss/` for the core package), plus `README.md`, `LICENSE` and `package.json`. Each package folder holds a copy of the root `LICENSE`; update all copies together if it ever changes.
 - [ ] You are logged in to npm with rights to the `@kanoza` scope.
 
 ## Automating it later

@@ -8,9 +8,14 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -21,13 +26,29 @@
     "url": "https://github.com/RahulSolanki1487/kanoza-image-library.git",
     "directory": "packages/react"
   },
-  "publishConfig": { "access": "public" },
-  "dependencies": { "@kanoza/image-library": "*", "@lit/react": "^1.0.8" },
-  "peerDependencies": { "react": ">=18" },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@kanoza/image-library": "*",
+    "@lit/react": "^1.0.8"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
   "devDependencies": {
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
-  }
+  },
+  "homepage": "https://github.com/RahulSolanki1487/kanoza-image-library/tree/main/packages/react#readme",
+  "bugs": {
+    "url": "https://github.com/RahulSolanki1487/kanoza-image-library/issues"
+  },
+  "keywords": [
+    "react",
+    "image-gallery",
+    "web-component"
+  ]
 }
