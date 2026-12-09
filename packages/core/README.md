@@ -36,8 +36,22 @@ import '@kanoza/image-library/define'; // registers <kanoza-image-library>
 | `hide-search`, `hide-folders` | boolean | false | Hide parts |
 | `show-count` | boolean | true | Show "Showing 1–24 of 137 images" |
 | `labels` | `Partial<Labels>` | English | Translate all text |
+| `show-metadata` | boolean | false | Open the viewer with the details panel showing |
+| `hide-metadata` | boolean | false | Remove the details panel and its button |
+| `metadata-fields` | `string[]` | name, format, size, dimensions, modified, path | Fields to list; any key of `item.metadata` also works |
+| `metadataTemplate` | `(item) => TemplateResult or string` | none | Replace the panel body |
+| `slideshow-interval` | ms | 4000 | Time per image (minimum 1000) |
+| `slideshow-loop` | boolean | true | Wrap to the first image at the end |
+| `slideshow-autostart` | boolean | false | Start playing when the viewer opens |
+| `zoom-min`, `zoom-max`, `zoom-step` | number | 1, 8, 0.25 | Zoom as a multiple of "fit to screen" |
+| `hide-viewer-tools` | string | none | Comma-separated groups to hide: `zoom,fit,rotate,play,info,download` |
+| `keep-transform` | boolean | false | Keep zoom and rotation when changing image |
+| `keymap` | `Record<string, ViewerAction or null>` | see `defaultKeymap` | Remap or remove keys |
 
-Events: `kanoza-ready`, `kanoza-select` (`{ item, index }`), `kanoza-page-change`, `kanoza-folder-change`, `kanoza-error` (`{ code, message }`). Methods: `goToPage(n)`, `openFolder(path)`, `refresh()`.
+Events: `kanoza-ready`, `kanoza-select` (`{ item, index }`), `kanoza-page-change`, `kanoza-folder-change`, `kanoza-error` (`{ code, message }`). Viewer events: `kanoza-open`, `kanoza-close`, `kanoza-zoom` (`{ zoom, percent }`), `kanoza-rotate` (`{ rotation }`), `kanoza-slideshow-start`, `-stop`, `-tick`. `kanoza-select` is cancelable: call `preventDefault()` to handle clicks yourself instead of opening the viewer.
+Methods: `goToPage(n)`, `openFolder(path)`, `refresh()`, `open(idOrIndex)`, `close()`, `next()`, `previous()`, `zoomIn()`, `zoomOut()`, `setZoom(n)`, `resetZoom()`, `rotateLeft()`, `rotateRight()`, `play()`, `pause()`, `togglePlay()`.
+
+Keyboard in the viewer: `←` `→` navigate (pan when zoomed), `+` `-` zoom, `0` fit, `1` actual size, `[` `]` rotate, `Space`/`P` slideshow, `I` details, `?` all shortcuts, `Esc` close.
 
 ## Theming
 

@@ -13,3 +13,5 @@ export type {
   ImageProvider,
   ImageQuery,
 } from './types.js';
+export { defaultKeymap, mergeKeymap, type Keymap, type KeymapOverrides, type ViewerAction } from './viewer/keymap.js';
+export { readExif, fetchExif, type ExifInfo } from './viewer/exif.js';

@@ -5,6 +5,10 @@ import { GalleryController, type GalleryState } from '../core/gallery-controller
 import { countText, pageWindow } from '../core/paging.js';
 import { StaticImageProvider } from '../providers/static-provider.js';
 import type { ImageInput, ImageItem, ImageProvider } from '../types.js';
+import { mergeKeymap, type KeymapOverrides } from '../viewer/keymap.js';
+import { DEFAULT_METADATA_FIELDS } from '../viewer/metadata.js';
+import { ViewerController, type ViewerSettings } from '../viewer/viewer-controller.js';
+import type { KanozaImageViewer } from '../viewer/kanoza-image-viewer.js';
 import { defaultLabels, type Labels } from './labels.js';
 
 export type Density = 'sm' | 'md' | 'lg';
@@ -39,7 +43,24 @@ export class KanozaImageLibrary extends LitElement {
       attribute: 'show-count',
       converter: { fromAttribute: (value: string | null) => value !== 'false' },
     },
+    showMetadata: { type: Boolean, attribute: 'show-metadata' },
+    hideMetadata: { type: Boolean, attribute: 'hide-metadata' },
+    metadataFields: { attribute: 'metadata-fields' },
+    metadataTemplate: { attribute: false },
+    slideshowInterval: { type: Number, attribute: 'slideshow-interval' },
+    slideshowLoop: {
+      attribute: 'slideshow-loop',
+      converter: { fromAttribute: (value: string | null) => value !== 'false' },
+    },
+    slideshowAutostart: { type: Boolean, attribute: 'slideshow-autostart' },
+    zoomMin: { type: Number, attribute: 'zoom-min' },
+    zoomMax: { type: Number, attribute: 'zoom-max' },
+    zoomStep: { type: Number, attribute: 'zoom-step' },
+    hideViewerTools: { attribute: 'hide-viewer-tools' },
+    keepTransform: { type: Boolean, attribute: 'keep-transform' },
+    keymap: { attribute: false },
     state: { state: true },
+    viewer: { state: true },
     focusIndex: { state: true },
     broken: { state: true },
   };
@@ -56,6 +77,20 @@ export class KanozaImageLibrary extends LitElement {
   declare hideFolders: boolean;
   declare hideSearch: boolean;
   declare showCount: boolean;
+  declare showMetadata: boolean;
+  declare hideMetadata: boolean;
+  declare metadataFields: string | readonly string[];
+  declare metadataTemplate: ((item: ImageItem) => unknown) | undefined;
+  declare slideshowInterval: number;
+  declare slideshowLoop: boolean;
+  declare slideshowAutostart: boolean;
+  declare zoomMin: number;
+  declare zoomMax: number;
+  declare zoomStep: number;
+  declare hideViewerTools: string;
+  declare keepTransform: boolean;
+  declare keymap: KeymapOverrides | undefined;
+  declare viewer: ViewerController | undefined;
   declare state: GalleryState | undefined;
   declare focusIndex: number;
   declare broken: ReadonlySet<string>;
@@ -77,6 +112,17 @@ export class KanozaImageLibrary extends LitElement {
     this.hideFolders = false;
     this.hideSearch = false;
     this.showCount = true;
+    this.showMetadata = false;
+    this.hideMetadata = false;
+    this.metadataFields = DEFAULT_METADATA_FIELDS;
+    this.slideshowInterval = 4000;
+    this.slideshowLoop = true;
+    this.slideshowAutostart = false;
+    this.zoomMin = 1;
+    this.zoomMax = 8;
+    this.zoomStep = 0.25;
+    this.hideViewerTools = '';
+    this.keepTransform = false;
     this.focusIndex = 0;
     this.broken = new Set();
   }
@@ -112,8 +158,91 @@ export class KanozaImageLibrary extends LitElement {
     return this.controller?.load() ?? Promise.resolve();
   }
 
+  /** Open the viewer on an image of the current page, by index or id. The viewer loads on first use. */
+  async open(target: number | string): Promise<boolean> {
+    const items = this.state?.items ?? [];
+    const index = typeof target === 'number' ? target : items.findIndex((item) => item.id === target);
+    const gallery = this.controller;
+    if (!gallery || index < 0 || index >= items.length) return false;
+    await import('../viewer/kanoza-image-viewer.js');
+    const settings: ViewerSettings = {
+      zoomMin: this.zoomMin,
+      zoomMax: this.zoomMax,
+      zoomStep: this.zoomStep,
+      keepTransform: this.keepTransform,
+    };
+    const viewer = new ViewerController(gallery, settings, this.showMetadata && !this.hideMetadata);
+    viewer.subscribe((state) => {
+      if (state.index !== this.focusIndex) this.focusIndex = state.index;
+    });
+    viewer.open(index);
+    this.viewer = viewer;
+    this.dispatchEvent(new CustomEvent('kanoza-open', { detail: { item: items[index], index } }));
+    return true;
+  }
+
+  close(): void {
+    this.viewer?.close();
+  }
+
+  next(): Promise<boolean> {
+    return this.viewer?.step(1) ?? Promise.resolve(false);
+  }
+
+  previous(): Promise<boolean> {
+    return this.viewer?.step(-1) ?? Promise.resolve(false);
+  }
+
+  zoomIn(): void {
+    this.viewer?.zoomIn();
+  }
+
+  zoomOut(): void {
+    this.viewer?.zoomOut();
+  }
+
+  /** Zoom as a multiple of "fit" (1 = fits the screen). */
+  setZoom(zoom: number): void {
+    this.viewer?.setZoom(zoom);
+  }
+
+  resetZoom(): void {
+    this.viewer?.fit();
+  }
+
+  rotateLeft(): void {
+    this.viewer?.rotate(-90);
+  }
+
+  rotateRight(): void {
+    this.viewer?.rotate(90);
+  }
+
+  rotate(degrees: number): void {
+    this.viewer?.rotate(degrees);
+  }
+
+  private get viewerElement(): KanozaImageViewer | null {
+    return this.querySelector('kanoza-image-viewer');
+  }
+
+  play(): void {
+    this.viewerElement?.play();
+  }
+
+  pause(): void {
+    this.viewerElement?.pause();
+  }
+
+  togglePlay(): void {
+    this.viewerElement?.togglePlay();
+  }
+
   // --- Lifecycle ----------------------------------------------------------------------------
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (this.viewer && (changed.has('items') || changed.has('provider') || changed.has('pageSize') || changed.has('folder'))) {
+      this.viewer.close();
+    }
     if (changed.has('items') || changed.has('provider') || changed.has('pageSize') || changed.has('folder')) {
       this.start();
     }
@@ -185,7 +314,13 @@ export class KanozaImageLibrary extends LitElement {
 
   private select(item: ImageItem, index: number): void {
     this.focusIndex = index;
-    this.dispatchEvent(new CustomEvent('kanoza-select', { detail: { item, index } }));
+    const proceed = this.dispatchEvent(new CustomEvent('kanoza-select', { detail: { item, index }, cancelable: true }));
+    if (proceed) void this.open(index); // call preventDefault() on kanoza-select to handle clicks yourself
+  }
+
+  private onViewerClosed(): void {
+    this.viewer = undefined;
+    void this.updateComplete.then(() => this.querySelector<HTMLElement>(`.kz-cell[data-index="${this.focusIndex}"]`)?.focus());
   }
 
   private onGridKeydown(event: KeyboardEvent): void {
@@ -223,8 +358,26 @@ export class KanozaImageLibrary extends LitElement {
       ${this.renderToolbar(state, t)} ${this.renderMeta(state, t)}
       ${state.status === 'error' ? this.renderError(state, t) : nothing}
       ${this.hideFolders ? nothing : this.renderFolders(state)} ${this.renderBody(state, t)}
-      ${this.renderPager(state, t)}
+      ${this.renderPager(state, t)} ${this.renderViewer()}
     `;
+  }
+
+  private renderViewer(): TemplateResult | typeof nothing {
+    if (!this.viewer) return nothing;
+    const fields = typeof this.metadataFields === 'string' ? this.metadataFields.split(',').map((f) => f.trim()).filter(Boolean) : this.metadataFields;
+    return html`<kanoza-image-viewer
+      .controller=${this.viewer}
+      .labels=${this.labels}
+      .keymap=${mergeKeymap(this.keymap)}
+      .interval=${this.slideshowInterval}
+      .loop=${this.slideshowLoop}
+      .autostart=${this.slideshowAutostart}
+      .hiddenTools=${new Set(this.hideViewerTools.split(',').map((tool) => tool.trim()).filter(Boolean))}
+      .metadataFields=${fields}
+      .metadataTemplate=${this.metadataTemplate}
+      .hideMetadata=${this.hideMetadata}
+      @kanoza-close=${this.onViewerClosed}
+    ></kanoza-image-viewer>`;
   }
 
   private renderToolbar(state: GalleryState, t: Labels): TemplateResult {

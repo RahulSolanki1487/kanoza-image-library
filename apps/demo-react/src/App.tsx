@@ -13,6 +13,8 @@ declare module 'react' {
         'page-size'?: number;
         columns?: string;
         fit?: 'cover' | 'contain';
+        'show-metadata'?: boolean;
+        'slideshow-interval'?: number;
       };
     }
   }
@@ -31,6 +33,7 @@ export function App() {
   const params = new URLSearchParams(window.location.search);
   const [theme, setTheme] = useState<ThemeMode>(params.get('theme') === 'dark' ? 'dark' : 'light');
   const [branded, setBranded] = useState(params.get('brand') === '1');
+  const [metadata, setMetadata] = useState(params.get('metadata') === '1');
   const [selected, setSelected] = useState('Nothing selected yet');
   const ref = useRef<KanozaImageLibrary>(null);
 
@@ -43,6 +46,9 @@ export function App() {
     if (!el) return;
     const onSelect = (event: Event) => setSelected((event as CustomEvent).detail.item.title);
     el.addEventListener('kanoza-select', onSelect);
+    // ?open=N opens image N straight away (handy for screenshots and docs).
+    const open = Number(params.get('open'));
+    if (open > 0) void el.updateComplete.then(() => el.open(open - 1));
     return () => el.removeEventListener('kanoza-select', onSelect);
   }, []);
 
@@ -62,9 +68,13 @@ export function App() {
           <input className="form-check-input" type="checkbox" id="brand" checked={branded} onChange={(e) => setBranded(e.target.checked)} />
           <label className="form-check-label" htmlFor="brand">Teal brand</label>
         </div>
+        <div className="form-check form-switch m-0">
+          <input className="form-check-input" type="checkbox" id="metadata" checked={metadata} onChange={(e) => setMetadata(e.target.checked)} />
+          <label className="form-check-label" htmlFor="metadata">Details panel open</label>
+        </div>
       </div>
-      <p className="text-body-secondary small">Last selected: <strong>{selected}</strong> (the viewer arrives in Phase 2)</p>
-      <kanoza-image-library ref={ref} items={demoImages} page-size={24} theme={theme} style={branded ? brandFor(theme) : undefined} />
+      <p className="text-body-secondary small">Last selected: <strong>{selected}</strong> (click an image to open the viewer; press ? inside it for shortcuts)</p>
+      <kanoza-image-library ref={ref} items={demoImages} page-size={24} theme={theme} show-metadata={metadata} slideshow-interval={3000} style={branded ? brandFor(theme) : undefined} />
     </main>
   );
 }
