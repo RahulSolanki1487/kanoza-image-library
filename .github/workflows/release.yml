@@ -1,0 +1,43 @@
+name: Release
+
+# Manual only: Actions tab > Release > Run workflow, on the main branch.
+# Run it once to open (or update) the "Version Packages" pull request from the pending
+# changesets. Merge that pull request, then run this workflow again to publish to npm.
+# Steps and one-time setup: docs/PUBLISHING.md
+on:
+  workflow_dispatch:
+
+concurrency: release
+
+permissions:
+  contents: write        # push the version branch
+  pull-requests: write   # open the Version Packages pull request
+  id-token: write        # lets npm sign the provenance statement for this build
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm ci --no-audit --no-fund
+      # Nothing is published unless these pass.
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run size
+      - uses: changesets/action@v1
+        with:
+          version: npm run version-packages
+          publish: npm run release
+          title: 'chore: version packages'
+          commit: 'chore: version packages'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: 'true'
